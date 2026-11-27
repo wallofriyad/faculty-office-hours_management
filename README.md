@@ -40,37 +40,8 @@ Designed for university instructors and academic advisors, this portal eliminate
 
 ---
 
-## Quick Start & GitHub Pages Deployment
 
-### 1. Prepare Your File
-1. Download `faculty_slot_booking.html` and rename it to **`index.html`** so GitHub Pages serves it automatically as your homepage.
-2. *(Optional — Cross-Device Sync)* To ensure bookings submitted on **students' phones and laptops** sync automatically to your Google Sheet, open `index.html` and paste your deployed Google Apps Script Web App URL into `SHEETS_URL`:
-   ```javascript
-   state.sheetsWebAppUrl = localStorage.getItem(STORAGE_KEYS.SHEETS_URL) || 'https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec';
-   ```
 
-### 2. Upload to GitHub
-* **Via Browser:** Create a new **Public** repository on GitHub (e.g., `faculty-office-hours`), click **uploading an existing file**, drop in `index.html` and `README.md`, and click **Commit changes**.
-* **Via Git CLI:**
-  ```bash
-  git init
-  git add index.html README.md
-  git commit -m "Initial commit: Faculty consultation slot booking portal"
-  git branch -M main
-  git remote add origin https://github.com/YOUR-USERNAME/faculty-office-hours.git
-  git push -u origin main
-  ```
-
-### 3. Publish Live with GitHub Pages
-1. Open your repository on GitHub and navigate to **Settings → Pages**.
-2. Under **Build and deployment**, select **Deploy from a branch**.
-3. Choose the **`main`** branch and **`/ (root)`** folder, then click **Save**.
-4. After 1–2 minutes, your live booking portal will be available at:
-   ```text
-   https://YOUR-USERNAME.github.io/faculty-office-hours/
-   ```
-
----
 
 ## Google Sheets 13-Column Schema
 
