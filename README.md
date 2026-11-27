@@ -14,7 +14,7 @@ A zero-build, single-file web application for managing **single-faculty, multi-c
 Designed for university instructors and academic advisors, this portal eliminates back-and-forth emails for scheduling student consultations. Students can view live slot availability across all courses taught in a semester, book an appointment in seconds, and download a calendar invite—while the faculty member manages daily schedules, blocks off busy hours, customizes weekly availability, and tracks records in Google Sheets.
 
 ---
-
+## The live URL : https://wallofriyad.github.io/faculty-office-hours_management/
 ## Key Features
 
 ### Student Booking Portal
