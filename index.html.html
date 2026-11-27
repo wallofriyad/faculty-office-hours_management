@@ -1,0 +1,3858 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faculty Consultation &amp; Semester Slot Booking Portal</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          boxShadow: {
+            'card': '0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04)',
+            'card-hover': '0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -6px rgba(15, 23, 42, 0.04)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @keyframes modalFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-modal {
+      animation: modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes toastSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-toast {
+      animation: toastSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Clean horizontal scrollbar for 13-column Google Sheet preview table */
+    .sheet-scroll::-webkit-scrollbar {
+      height: 8px;
+    }
+    .sheet-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .sheet-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .sheet-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- ===================================================================== -->
+  <!-- STICKY HEADER & TOP NAVIGATION                                        -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
+        
+        <!-- Brand Header & Active Faculty Banner -->
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm font-bold text-base" id="header-faculty-initials">
+            MH
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate" id="header-faculty-name">
+                Dr. Mahmudul Hasan
+              </h1>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80" id="header-semester-badge">
+                Semester: Fall 2026
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5 truncate" id="header-faculty-subtitle">
+              Associate Professor, Dept. of Data Science &amp; CSE &bull; Room 412, Academic Building 2
+            </p>
+          </div>
+        </div>
+
+        <!-- 3-Tab Mode Switcher & Auth Controls -->
+        <div class="flex items-center justify-between sm:justify-end gap-2.5 overflow-x-auto pb-0.5 sm:pb-0">
+          <nav class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80 shrink-0" aria-label="Portal Navigation">
+            <!-- Tab 1: Student Booking -->
+            <button
+              type="button"
+              id="tab-student"
+              onclick="switchTab('student')"
+              class="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-xs cursor-pointer"
+            >
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <span>Student Booking</span>
+            </button>
+
+            <!-- Tab 2: My Bookings -->
+            <button
+              type="button"
+              id="tab-mybookings"
+              onclick="switchTab('mybookings')"
+              class="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition-all cursor-pointer"
+            >
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+              </svg>
+              <span>My Bookings</span>
+              <span
+                id="badge-mybookings-count"
+                class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700"
+              >
+                0
+              </span>
+            </button>
+
+            <!-- Tab 3: Faculty Portal (Lock when logged out / Authenticated badge when logged in) -->
+            <button
+              type="button"
+              id="tab-faculty"
+              onclick="switchTab('faculty')"
+              class="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition-all cursor-pointer"
+            >
+              <!-- Lock Icon (Shown when logged out) -->
+              <svg id="faculty-tab-lock-icon" class="w-4 h-4 shrink-0 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0110 0v4"></path>
+              </svg>
+              <!-- Unlocked Shield Icon (Shown when logged in) -->
+              <svg id="faculty-tab-unlock-icon" class="hidden w-4 h-4 shrink-0 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+              <span>Faculty Portal</span>
+              <span
+                id="faculty-tab-auth-badge"
+                class="hidden items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800"
+              >
+                Authenticated
+              </span>
+            </button>
+          </nav>
+
+          <!-- Log Out Button (Visible only when Faculty is authenticated) -->
+          <button
+            type="button"
+            id="btn-header-logout"
+            onclick="logoutFaculty()"
+            class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer shrink-0"
+            title="Log out of Faculty Portal"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            <span>Log Out</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTENT CONTAINER                                                -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: STUDENT BOOKING PORTAL                                      -->
+    <!-- =================================================================== -->
+    <div id="view-student" class="space-y-7">
+
+      <!-- Faculty Profile, Weekly Office Hours Timetable & Semester Courses Card -->
+      <section class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-card space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+          <div class="flex items-start gap-4">
+            <div id="banner-faculty-avatar" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-indigo-800 text-white font-extrabold text-lg flex items-center justify-center shrink-0 shadow-sm">
+              MH
+            </div>
+            <div>
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <h2 id="banner-faculty-name" class="text-lg sm:text-xl font-bold text-slate-900">
+                  Dr. Mahmudul Hasan
+                </h2>
+                <span id="banner-semester-pill" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Fall 2026 Office Hours
+                </span>
+              </div>
+              <p id="banner-faculty-role" class="text-sm text-slate-600 mt-0.5">
+                Associate Professor, Dept. of Data Science &amp; CSE
+              </p>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2 text-xs text-slate-500">
+                <span class="inline-flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  <span id="banner-faculty-office">Room 412, Academic Building 2</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  <span id="banner-faculty-meetlink" class="font-mono text-indigo-700">https://meet.google.com/abc-defg-hij</span>
+                  <button
+                    type="button"
+                    onclick="copyMeetLinkToClipboard()"
+                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 text-[11px] font-medium transition-colors cursor-pointer"
+                    title="Copy Google Meet link"
+                  >
+                    Copy
+                  </button>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                  <span id="banner-slot-duration-label">20-Minute Consultation Slots</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Semester Course Pills & Quick-Book Shortcut -->
+          <div class="lg:max-w-md flex flex-col lg:items-end gap-3">
+            <div class="w-full">
+              <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2 lg:text-right">
+                Courses Taught This Semester
+              </span>
+              <div id="banner-course-pills" class="flex flex-wrap lg:justify-end gap-2">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onclick="bookNextAvailableSlot()"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs transition-all cursor-pointer self-start lg:self-end"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <span>Book Next Available Slot</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Customized Weekly Office Hours Schedule Strip -->
+        <div class="pt-4 border-t border-slate-100">
+          <div class="flex items-center justify-between flex-wrap gap-2 mb-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Weekly Office Hours Schedule
+            </span>
+            <span id="student-booking-window-hint" class="text-xs text-slate-400">
+              Bookings open up to 10 days ahead
+            </span>
+          </div>
+          <div id="student-weekly-hours-strip" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+            <!-- Dynamically rendered from faculty's customized office hours -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- STEP 1: SELECT COURSE                                             -->
+      <!-- ================================================================= -->
+      <section aria-labelledby="step1-heading" class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-7 shadow-card">
+        <div class="pb-5 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold">1</span>
+            <h2 id="step1-heading" class="text-lg sm:text-xl font-bold text-slate-900">
+              Select Your Semester Course
+            </h2>
+          </div>
+          <p class="text-sm text-slate-500 mt-1">
+            Choose the course for which you are requesting academic advising, lab review, or project consultation.
+          </p>
+        </div>
+
+        <div id="student-course-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-6">
+          <!-- Rendered dynamically by JS -->
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- STEP 2: SELECT DATE & TIME SLOT                                   -->
+      <!-- ================================================================= -->
+      <section id="step2-section" aria-labelledby="step2-heading" class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-7 shadow-card scroll-mt-24">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold">2</span>
+              <h2 id="step2-heading" class="text-lg sm:text-xl font-bold text-slate-900">
+                Select Date &amp; Available Time Slot
+              </h2>
+            </div>
+            <p class="text-sm text-slate-500 mt-1">
+              Pick an upcoming weekday and click any open 20-minute consultation slot.
+            </p>
+          </div>
+
+          <div id="step2-selected-course-pill" class="self-start sm:self-center">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- 6-Weekday Selector -->
+        <div class="mt-6">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Upcoming Active Office-Hour Days
+            </span>
+            <span id="student-days-count-hint" class="text-xs text-slate-400">Showing active consultation days</span>
+          </div>
+          <div id="student-date-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- 8 Time Slots Grid -->
+        <div class="mt-7">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3.5">
+            <h3 id="student-slots-heading" class="text-sm font-semibold text-slate-800">
+              Available Time Slots
+            </h3>
+            <div class="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Available
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span> Selected
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span> Booked (Course Shown)
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Blocked
+              </span>
+            </div>
+          </div>
+
+          <div id="student-timeslots-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- STEP 3: STUDENT INTAKE FORM & INSTANT SYNC                        -->
+      <!-- ================================================================= -->
+      <section id="step3-section" aria-labelledby="step3-heading" class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-7 shadow-card scroll-mt-24">
+        <div class="pb-5 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <span id="step3-badge" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-200 text-slate-600 text-xs font-bold transition-colors">3</span>
+            <h2 id="step3-heading" class="text-lg sm:text-xl font-bold text-slate-900">
+              Student Details &amp; Slot Confirmation
+            </h2>
+          </div>
+          <p class="text-sm text-slate-500 mt-1">
+            Complete your academic details to lock in your consultation slot and log it directly to the faculty schedule.
+          </p>
+        </div>
+
+        <!-- Locked State Placeholder -->
+        <div id="step3-locked" class="py-10 px-4 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </div>
+          <h3 class="text-base font-semibold text-slate-800">Select an Available Time Slot Above</h3>
+          <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">
+            Click any open slot in <span class="font-semibold text-indigo-600">Step 2</span> to open the student consultation intake form.
+          </p>
+        </div>
+
+        <!-- Active Intake Form -->
+        <div id="step3-unlocked" class="hidden pt-6 space-y-6">
+          
+          <!-- Live Selection Summary Banner -->
+          <div id="student-selection-summary" class="rounded-2xl bg-gradient-to-r from-indigo-50 via-slate-50 to-emerald-50/70 border border-indigo-200/80 p-4 sm:p-5">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Saved Student Details Quick-Fill Bar (Visible if student booked previously) -->
+          <div id="student-autofill-bar" class="hidden rounded-xl bg-emerald-50/70 border border-emerald-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 text-emerald-900">
+              <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
+              <span id="student-autofill-label">Saved profile detected</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                onclick="applySavedStudentDetails()"
+                class="px-2.5 py-1 rounded-lg font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors cursor-pointer"
+              >
+                Auto-Fill My Info
+              </button>
+              <button
+                type="button"
+                onclick="clearSavedStudentDetails()"
+                class="px-2 py-1 rounded-lg font-medium text-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer"
+              >
+                Forget
+              </button>
+            </div>
+          </div>
+
+          <form id="student-booking-form" novalidate onsubmit="submitStudentBooking(event)" class="space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              
+              <!-- Student Full Name -->
+              <div>
+                <label for="inp-student-name" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Student Full Name <span class="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="inp-student-name"
+                  placeholder="e.g., Nusrat Jahan"
+                  required
+                  class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+                />
+                <p id="err-student-name" class="hidden text-xs text-rose-600 mt-1 font-medium"></p>
+              </div>
+
+              <!-- Student ID -->
+              <div>
+                <label for="inp-student-id" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Student ID <span class="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="inp-student-id"
+                  placeholder="e.g., 2023-1-60-042"
+                  required
+                  class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+                />
+                <p id="err-student-id" class="hidden text-xs text-rose-600 mt-1 font-medium"></p>
+              </div>
+
+              <!-- Student Email -->
+              <div class="sm:col-span-2 lg:col-span-1">
+                <label for="inp-student-email" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  University Email <span class="text-rose-500">*</span>
+                </label>
+                <input
+                  type="email"
+                  id="inp-student-email"
+                  placeholder="e.g., nusrat.2023@university.edu"
+                  required
+                  class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+                />
+                <p id="err-student-email" class="hidden text-xs text-rose-600 mt-1 font-medium"></p>
+              </div>
+
+            </div>
+
+            <!-- Meeting Mode Radio Cards -->
+            <div>
+              <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
+                <label class="block text-sm font-semibold text-slate-700">
+                  Meeting Mode <span class="text-rose-500">*</span>
+                </label>
+                <span id="day-mode-restriction-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  Hybrid (In-Person &amp; Online)
+                </span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-w-xl">
+                <label id="card-mode-inperson" class="flex items-center gap-3 p-3.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/40 cursor-pointer transition-all">
+                  <input
+                    type="radio"
+                    name="meetingMode"
+                    value="In-Person"
+                    checked
+                    onchange="refreshMeetingModeCards()"
+                    class="w-4 h-4 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <div>
+                    <span class="block text-sm font-bold text-slate-900">In-Person</span>
+                    <span class="block text-xs text-slate-500" id="radio-office-hint">Room 412, Academic Building 2</span>
+                  </div>
+                </label>
+
+                <label id="card-mode-online" class="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 cursor-pointer transition-all">
+                  <input
+                    type="radio"
+                    name="meetingMode"
+                    value="Online Meet"
+                    onchange="refreshMeetingModeCards()"
+                    class="w-4 h-4 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <div>
+                    <span class="block text-sm font-bold text-slate-900">Online Meet</span>
+                    <span class="block text-xs text-slate-500" id="radio-meet-hint">https://meet.google.com/abc-defg-hij</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Discussion Topic / Questions -->
+            <div>
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 mb-2">
+                <label for="inp-discussion-topic" class="block text-sm font-semibold text-slate-700">
+                  Discussion Topic / Questions <span class="text-rose-500">*</span>
+                </label>
+                <span class="text-[11px] text-slate-400">Quick-insert a common topic:</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5 mb-2.5">
+                <button type="button" onclick="insertTopicChip('Assignment / Lab Code Review')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 transition-colors cursor-pointer">+ Assignment / Lab Help</button>
+                <button type="button" onclick="insertTopicChip('Midterm / Final Exam Concept Clarification')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 transition-colors cursor-pointer">+ Exam / Concept Review</button>
+                <button type="button" onclick="insertTopicChip('Term Project / Capstone Milestone Feedback')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 transition-colors cursor-pointer">+ Project Milestone</button>
+                <button type="button" onclick="insertTopicChip('Grade / Quiz Script Discussion')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 transition-colors cursor-pointer">+ Grade / Script Query</button>
+                <button type="button" onclick="insertTopicChip('Academic Advising & Course Planning')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 transition-colors cursor-pointer">+ Course Advising</button>
+              </div>
+              <textarea
+                id="inp-discussion-topic"
+                rows="3"
+                required
+                placeholder="Describe the assignment problem, lab code, exam question, or project milestone you want to discuss..."
+                class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+              ></textarea>
+              <p id="err-discussion-topic" class="hidden text-xs text-rose-600 mt-1 font-medium"></p>
+            </div>
+
+            <!-- Form Footer Buttons -->
+            <div class="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+              <button
+                type="button"
+                onclick="deselectStudentSlot()"
+                class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                Change Time Slot
+              </button>
+
+              <button
+                type="submit"
+                id="btn-submit-booking"
+                class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 shadow-sm hover:shadow transition-all cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                <span>Confirm Consultation Slot</span>
+              </button>
+            </div>
+          </form>
+
+        </div>
+      </section>
+
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: MY BOOKINGS (STUDENT RECEIPTS & .ICS DOWNLOADS)             -->
+    <!-- =================================================================== -->
+    <div id="view-mybookings" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">My Consultation Bookings</h2>
+          <p class="text-sm text-slate-500 mt-1">
+            Review your scheduled sessions, download <code class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-700 font-mono text-xs">.ics</code> calendar invites, or cancel a slot.
+          </p>
+        </div>
+
+        <div class="relative w-full sm:w-72">
+          <input
+            type="text"
+            id="mybookings-filter-input"
+            oninput="renderMyBookingsView()"
+            placeholder="Search by Booking ID, Student ID, Course..."
+            class="w-full pl-9 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+          />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </div>
+      </div>
+
+      <div id="mybookings-list-container" class="space-y-4">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: FACULTY PORTAL (LOGIN GATE + AUTHENTICATED DASHBOARD)       -->
+    <!-- =================================================================== -->
+    <div id="view-faculty" class="hidden space-y-6">
+
+      <!-- ================================================================= -->
+      <!-- 3A. FACULTY LOGIN GATE (SHOWN WHEN LOGGED OUT)                    -->
+      <!-- ================================================================= -->
+      <div id="faculty-login-gate" class="py-6 sm:py-10 flex items-center justify-center">
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-card-hover max-w-md w-full overflow-hidden">
+          <div class="bg-slate-900 px-6 py-6 text-white">
+            <div class="flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0110 0v4"></path>
+                </svg>
+              </div>
+              <div>
+                <h2 class="text-lg font-bold tracking-tight">Faculty Portal Sign In</h2>
+                <p class="text-xs text-slate-300 mt-0.5">
+                  Authenticate to manage office hours, student bookings &amp; Google Sheets sync
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <form onsubmit="handleFacultyLogin(event)" novalidate class="p-6 space-y-4">
+            <!-- Validation Error Alert -->
+            <div id="login-error-box" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-700 flex items-center gap-2">
+              <svg class="w-4 h-4 shrink-0 text-rose-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <span id="login-error-text">Invalid Faculty Email/ID or Password.</span>
+            </div>
+
+            <!-- Faculty Email or ID -->
+            <div>
+              <label for="login-identifier" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                Faculty Email or ID
+              </label>
+              <input
+                type="text"
+                id="login-identifier"
+                placeholder="m.hasan@university.edu or FAC-2041"
+                autocomplete="username"
+                required
+                class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+              />
+            </div>
+
+            <!-- Password with Show/Hide Toggle -->
+            <div>
+              <label for="login-password" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                Password
+              </label>
+              <div class="relative">
+                <input
+                  type="password"
+                  id="login-password"
+                  placeholder="Enter faculty password"
+                  autocomplete="current-password"
+                  required
+                  class="w-full pl-3.5 pr-16 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+                />
+                <button
+                  type="button"
+                  id="btn-toggle-login-password"
+                  onclick="toggleLoginPasswordVisibility()"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-semibold text-slate-500 hover:text-indigo-600 rounded-lg cursor-pointer"
+                >
+                  Show
+                </button>
+              </div>
+            </div>
+
+            <!-- Keep me logged in checkbox -->
+            <div class="flex items-center justify-between pt-0.5">
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  id="login-remember"
+                  checked
+                  class="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500"
+                />
+                <span>Keep me logged in</span>
+              </label>
+
+              <button
+                type="button"
+                onclick="fillDemoFacultyCredentials()"
+                class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 underline cursor-pointer"
+              >
+                Fill Demo Faculty Credentials
+              </button>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 shadow-sm transition-all cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+              </svg>
+              <span>Sign In to Faculty Dashboard</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="instantDemoFacultyLogin()"
+              class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-all cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <span>One-Click Demo Faculty Sign-In</span>
+            </button>
+
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-[11px] text-slate-500">
+              <span class="font-semibold text-slate-700">Demo Access:</span> Email <code class="font-mono text-slate-800">m.hasan@university.edu</code> (or ID <code class="font-mono text-slate-800">FAC-2041</code>) &bull; Password <code class="font-mono text-slate-800">faculty2026</code>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- 3B. AUTHENTICATED FACULTY DASHBOARD                               -->
+      <!-- ================================================================= -->
+      <div id="faculty-authenticated-view" class="hidden space-y-6">
+
+        <!-- Faculty Dashboard Top Control Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-card space-y-4">
+          <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <h2 class="text-xl font-bold text-slate-900">Faculty Consultation Dashboard</h2>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200" id="dash-semester-label">
+                  Fall 2026
+                </span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  Authenticated
+                </span>
+              </div>
+              <p class="text-sm text-slate-500 mt-1">
+                Customize weekly office hours, inspect day-by-day student consultations, and sync live with Google Sheets.
+              </p>
+            </div>
+
+            <!-- Action Buttons: Customize Office Hours, Google Sheets Sync, Reset Demo -->
+            <div class="flex flex-wrap items-center gap-2.5">
+              <!-- Prominent Customize Office Hours Button -->
+              <button
+                type="button"
+                onclick="openCustomizeModal('hours')"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs transition-all cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span>Customize Office Hours</span>
+              </button>
+
+              <!-- Google Sheets Sync Button -->
+              <button
+                type="button"
+                onclick="openSheetsModal()"
+                id="btn-sheets-status"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer shadow-xs"
+              >
+                <!-- Populated dynamically based on connection state -->
+              </button>
+
+              <!-- Reset Demo Data -->
+              <button
+                type="button"
+                onclick="openResetModal()"
+                class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
+                title="Restore initial Fall 2026 sample bookings and schedule"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Reset Demo</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick-Edit Weekly Office Hours Summary Bar -->
+          <div id="faculty-hours-summary-bar" class="rounded-xl bg-slate-50 border border-slate-200/80 px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <!-- Dynamically populated with current active days, slot duration, buffer, and quick edit links -->
+          </div>
+        </div>
+
+        <!-- 4 KPI Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="faculty-kpi-grid">
+          <!-- Rendered dynamically by JS -->
+        </div>
+
+        <!-- Main Daily Schedule & Filtering Workspace -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-card space-y-5">
+          
+          <!-- Day Filter Bar (Upcoming Office-Hour Days + All Days Toggle) -->
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Select Day to Inspect Full Schedule
+              </span>
+              <span class="text-xs text-slate-400">Click a day pill or view full semester log</span>
+            </div>
+            <div id="faculty-day-pills" class="flex items-center gap-2.5 overflow-x-auto pb-1.5">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <!-- Secondary Filters & View Mode Switcher -->
+          <div class="pt-4 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            
+            <!-- Course Pills -->
+            <div class="flex flex-wrap items-center gap-2" id="faculty-course-filter-pills">
+              <!-- Rendered dynamically -->
+            </div>
+
+            <!-- Status Select, Search Box & Timeline/Table Toggle -->
+            <div class="flex flex-wrap items-center gap-2.5">
+              <select
+                id="faculty-status-filter"
+                onchange="setFacultyStatusFilter(this.value)"
+                aria-label="Filter by Status"
+                class="px-3 py-2 text-xs sm:text-sm font-medium bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:border-indigo-500"
+              >
+                <option value="All">Status: All</option>
+                <option value="Confirmed">Confirmed</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+                <option value="Blocked">Blocked</option>
+              </select>
+
+              <div class="relative flex-1 sm:w-56">
+                <input
+                  type="text"
+                  id="faculty-search-input"
+                  oninput="setFacultySearchQuery(this.value)"
+                  placeholder="Search student, ID, Booking ID..."
+                  class="w-full pl-8 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500"
+                />
+                <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </div>
+
+              <!-- View Mode Toggle: Timeline vs Google Sheet Format Table -->
+              <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80 shrink-0">
+                <button
+                  type="button"
+                  id="btn-view-timeline"
+                  onclick="setFacultyDisplayMode('timeline')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-700 shadow-xs cursor-pointer"
+                >
+                  Daily Slot Timeline
+                </button>
+                <button
+                  type="button"
+                  id="btn-view-table"
+                  onclick="setFacultyDisplayMode('table')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all cursor-pointer"
+                >
+                  Google Sheet Table
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Schedule Output Area -->
+          <div id="faculty-schedule-content" class="pt-2">
+            <!-- Rendered dynamically -->
+          </div>
+
+        </section>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- FOOTER                                                                -->
+  <!-- ===================================================================== -->
+  <footer class="border-t border-slate-200 bg-white mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p id="footer-faculty-text">Dr. Mahmudul Hasan &bull; Fall 2026 Academic Consultation System</p>
+      <p>Supports .ics Calendar Invites &amp; Direct 13-Column Google Sheets Logging</p>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: STUDENT BOOKING CONFIRMATION MODAL                           -->
+  <!-- ===================================================================== -->
+  <div
+    id="modal-booking-success"
+    role="dialog"
+    aria-modal="true"
+    class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden animate-modal">
+      <div class="bg-emerald-600 px-6 py-5 text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold">Consultation Slot Confirmed!</h3>
+            <p class="text-xs text-emerald-100">Your session has been added to the faculty schedule.</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="closeModal('modal-booking-success')"
+          aria-label="Close"
+          class="text-white/80 hover:text-white p-1.5 rounded-lg hover:bg-white/10"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div id="modal-booking-success-body" class="p-6 space-y-5">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: GOOGLE SHEETS LIVE SYNC & SETUP MODAL                        -->
+  <!-- ===================================================================== -->
+  <div
+    id="modal-sheets-setup"
+    role="dialog"
+    aria-modal="true"
+    class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="bg-white rounded-2xl max-w-3xl w-full border border-slate-200 shadow-2xl overflow-hidden animate-modal my-8">
+      <!-- Modal Header -->
+      <div class="px-6 py-5 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold">Google Sheets Live Sync &amp; Integration</h3>
+            <p class="text-xs text-slate-300">Automatically log and update every booking in a clean, readable 13-column Google Sheet</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="closeModal('modal-sheets-setup')"
+          class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-6 max-h-[82vh] overflow-y-auto">
+        
+        <!-- Step A: Web App URL Configuration -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <label for="inp-apps-script-url" class="text-sm font-bold text-slate-900">
+              1. Google Apps Script Web App URL
+            </label>
+            <span id="modal-sheets-conn-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full">
+              Local Mode
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">
+            Paste your deployed Google Apps Script Web App URL below. Once saved, every new student booking and status update will automatically write to your <code class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-800 font-mono">Bookings_Log</code> sheet tab.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input
+              type="url"
+              id="inp-apps-script-url"
+              placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+              class="flex-1 px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+            />
+            <button
+              type="button"
+              onclick="saveAndSyncGoogleSheet()"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition-colors cursor-pointer shrink-0"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Save &amp; Sync All Bookings</span>
+            </button>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <button
+              type="button"
+              id="btn-disconnect-sheet"
+              onclick="disconnectGoogleSheet()"
+              class="hidden text-xs font-semibold text-rose-600 hover:text-rose-700 underline cursor-pointer"
+            >
+              Disconnect Web App URL (Switch to Local Mode)
+            </button>
+          </div>
+        </div>
+
+        <!-- Step B: Exact 13-Column Schema Preview -->
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">
+              Exact 13-Column Google Sheet Format (<code class="text-indigo-600">Bookings_Log</code>)
+            </h4>
+            <button
+              type="button"
+              onclick="downloadBookingsCSV()"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Download Exact CSV for Google Sheets</span>
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-[11px] font-mono">
+            <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">1. Booking_ID</span>
+            <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">2. Booking_Date</span>
+            <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">3. Day_of_Week</span>
+            <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">4. Time_Slot</span>
+            <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">5. Semester</span>
+            <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">6. Course_Code</span>
+            <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">7. Course_Title</span>
+            <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">8. Student_Name</span>
+            <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">9. Student_ID</span>
+            <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">10. Student_Email</span>
+            <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">11. Meeting_Mode</span>
+            <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">12. Topic_Notes</span>
+            <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">13. Status</span>
+          </div>
+        </div>
+
+        <!-- Step C: 1-Click Copy Google Apps Script Code -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h4 class="text-sm font-bold text-slate-900">2. Ready-to-Paste Google Apps Script Code</h4>
+              <p class="text-xs text-slate-500">
+                Open a Google Sheet &rarr; <strong>Extensions &rarr; Apps Script</strong> &rarr; paste this code &rarr; click <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (Access: <em>Anyone</em>).
+              </p>
+            </div>
+            <button
+              type="button"
+              onclick="copyAppsScriptCode()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+              </svg>
+              <span>Copy Google Apps Script Code</span>
+            </button>
+          </div>
+
+          <pre id="apps-script-code-block" class="p-4 rounded-xl bg-slate-900 text-slate-100 text-xs font-mono overflow-x-auto max-h-60 leading-relaxed select-all"></pre>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: 3-TAB OFFICE HOURS & CONSULTATION SETTINGS CUSTOMIZER        -->
+  <!-- ===================================================================== -->
+  <div
+    id="modal-customize"
+    role="dialog"
+    aria-modal="true"
+    class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="bg-white rounded-2xl max-w-4xl w-full border border-slate-200 shadow-2xl overflow-hidden animate-modal my-6">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold">Office Hours &amp; Consultation Settings</h3>
+          <p class="text-xs text-slate-300">Customize weekly consultation hours, slot timing rules, courses, and faculty login credentials</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeModal('modal-customize')"
+          class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 3-Tab Navigation Bar inside Settings Modal -->
+      <div class="px-6 pt-3 bg-slate-50 border-b border-slate-200 flex items-center gap-2 overflow-x-auto">
+        <button
+          type="button"
+          id="settings-tab-btn-hours"
+          onclick="switchSettingsTab('hours')"
+          class="px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-indigo-600 text-indigo-700 whitespace-nowrap cursor-pointer"
+        >
+          Tab A: Weekly Office Hours &amp; Time Slots
+        </button>
+        <button
+          type="button"
+          id="settings-tab-btn-profile"
+          onclick="switchSettingsTab('profile')"
+          class="px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap cursor-pointer"
+        >
+          Tab B: Faculty Profile, Room &amp; Courses
+        </button>
+        <button
+          type="button"
+          id="settings-tab-btn-account"
+          onclick="switchSettingsTab('account')"
+          class="px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap cursor-pointer"
+        >
+          Tab C: Faculty Account &amp; Password
+        </button>
+      </div>
+
+      <div class="p-6 max-h-[78vh] overflow-y-auto">
+        
+        <!-- =============================================================== -->
+        <!-- TAB A: WEEKLY OFFICE HOURS & TIME SLOTS                         -->
+        <!-- =============================================================== -->
+        <div id="settings-panel-hours" class="space-y-6">
+          
+          <!-- Slot Timing Parameters Card -->
+          <div class="rounded-2xl bg-indigo-50/50 border border-indigo-200/80 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900">1. Slot Timing &amp; Booking Window Rules</h4>
+                <p class="text-xs text-slate-500">These settings dynamically calculate all available student consultation slots.</p>
+              </div>
+              <button
+                type="button"
+                onclick="applySundayHoursToAllActive()"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-indigo-700 bg-white hover:bg-indigo-50 border border-indigo-200 shadow-2xs transition-colors cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+                </svg>
+                <span>Apply Sunday's Hours to All Active Days</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+              <div>
+                <label for="oh-slot-duration" class="block text-xs font-bold text-slate-700 mb-1">Slot Duration</label>
+                <select id="oh-slot-duration" onchange="updateLiveEditorSlotCounts()" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
+                  <option value="15">15 mins</option>
+                  <option value="20">20 mins</option>
+                  <option value="30">30 mins</option>
+                  <option value="45">45 mins</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="oh-buffer-minutes" class="block text-xs font-bold text-slate-700 mb-1">Break / Buffer Between Slots</label>
+                <select id="oh-buffer-minutes" onchange="updateLiveEditorSlotCounts()" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
+                  <option value="0">0 mins (Back-to-back)</option>
+                  <option value="5">5 mins buffer</option>
+                  <option value="10">10 mins buffer</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="oh-advance-days" class="block text-xs font-bold text-slate-700 mb-1">Advance Booking Window</label>
+                <select id="oh-advance-days" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
+                  <option value="5">5 days ahead</option>
+                  <option value="7">7 days ahead</option>
+                  <option value="10">10 days ahead</option>
+                  <option value="14">14 days ahead</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 1-Click Schedule Presets -->
+            <div class="pt-3 border-t border-indigo-200/60 flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mr-1">Quick Presets:</span>
+              <button type="button" onclick="applySchedulePreset('sun_thu_standard')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 border border-slate-200 transition-colors cursor-pointer">
+                Sun–Thu Morning &amp; Afternoon
+              </button>
+              <button type="button" onclick="applySchedulePreset('sun_tue_thu')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 border border-slate-200 transition-colors cursor-pointer">
+                Sun / Tue / Thu Focus
+              </button>
+              <button type="button" onclick="applySchedulePreset('mon_wed_hybrid')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 border border-slate-200 transition-colors cursor-pointer">
+                Mon &amp; Wed Office Hours
+              </button>
+              <button type="button" onclick="applySchedulePreset('online_only_week')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 border border-slate-200 transition-colors cursor-pointer">
+                Online-Only Week
+              </button>
+            </div>
+          </div>
+
+          <!-- 7-Day Weekly Schedule Editor -->
+          <div class="space-y-3">
+            <div>
+              <h4 class="text-sm font-bold text-slate-900">2. Day-by-Day Weekly Consultation Schedule (Sunday – Saturday)</h4>
+              <p class="text-xs text-slate-500">Toggle active days, configure primary &amp; optional second session blocks, and restrict meeting modes per day.</p>
+            </div>
+
+            <div id="weekly-hours-editor-rows" class="space-y-2.5">
+              <!-- Populated dynamically for Sunday (0) through Saturday (6) -->
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+            <button
+              type="button"
+              onclick="closeModal('modal-customize')"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onclick="saveOfficeHoursSettings()"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>Save Office Hours &amp; Regenerate Slots</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB B: FACULTY PROFILE, OFFICE ROOM & SEMESTER COURSES          -->
+        <!-- =============================================================== -->
+        <div id="settings-panel-profile" class="hidden space-y-6">
+          <form onsubmit="saveFacultyProfile(event)" class="space-y-4">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-600">Faculty Profile, Location &amp; Default Online Link</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Faculty Full Name</label>
+                <input type="text" id="edit-fac-name" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Title &amp; Department</label>
+                <input type="text" id="edit-fac-title" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Active Semester</label>
+                <input type="text" id="edit-fac-semester" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Office Room / Building</label>
+                <input type="text" id="edit-fac-office" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Default Online Meeting Link</label>
+                <input type="url" id="edit-fac-meetlink" required class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer">
+                Save Faculty Profile
+              </button>
+            </div>
+          </form>
+
+          <!-- Semester Courses Manager -->
+          <div class="pt-5 border-t border-slate-200 space-y-4">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-600">Manage Semester Courses</h4>
+            <div id="customize-courses-list" class="space-y-2">
+              <!-- Rendered dynamically -->
+            </div>
+
+            <!-- Add New Course Form -->
+            <form onsubmit="addNewSemesterCourse(event)" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <p class="text-xs font-bold text-slate-800">Add a New Course to This Semester</p>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <input type="text" id="new-course-code" placeholder="Code (e.g., DS 450)" required class="px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+                <input type="text" id="new-course-title" placeholder="Course Title (e.g., Deep Learning)" required class="sm:col-span-2 px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+                <select id="new-course-color" class="px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500">
+                  <option value="indigo">Indigo Tag</option>
+                  <option value="emerald">Emerald Tag</option>
+                  <option value="violet">Violet Tag</option>
+                  <option value="amber">Amber Tag</option>
+                  <option value="sky">Sky Blue Tag</option>
+                  <option value="rose">Rose Tag</option>
+                </select>
+                <input type="text" id="new-course-meta" placeholder="Sections & Focus (e.g., Sec 01 • Neural Nets)" class="sm:col-span-3 px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+                <button type="submit" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors cursor-pointer">
+                  + Add Course
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB C: FACULTY ACCOUNT & PASSWORD                               -->
+        <!-- =============================================================== -->
+        <div id="settings-panel-account" class="hidden space-y-6">
+          <form onsubmit="saveFacultyAccountSettings(event)" class="space-y-4 max-w-lg">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-600">Faculty Login Credentials</h4>
+            <p class="text-xs text-slate-500">
+              Update the email address, faculty ID, or password used to access the Faculty Portal.
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Faculty Login Email</label>
+                <input type="email" id="edit-auth-email" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Faculty ID</label>
+                <input type="text" id="edit-auth-id" required class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-200 space-y-3">
+              <h5 class="text-xs font-bold text-slate-800">Change Password (Optional)</h5>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Current Password (Required to save changes)</label>
+                <input type="password" id="edit-auth-current-pass" required placeholder="Enter current password" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">New Password</label>
+                  <input type="password" id="edit-auth-new-pass" placeholder="Leave blank to keep current" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Confirm New Password</label>
+                  <input type="password" id="edit-auth-confirm-pass" placeholder="Re-enter new password" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 flex justify-end">
+              <button type="submit" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors cursor-pointer">
+                Update Account &amp; Password
+              </button>
+            </div>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: TWO-STEP CANCEL BOOKING CONFIRMATION MODAL                   -->
+  <!-- ===================================================================== -->
+  <div
+    id="modal-cancel-booking"
+    role="dialog"
+    aria-modal="true"
+    class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden animate-modal">
+      <div class="p-6 space-y-4">
+        <div class="flex items-start gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Cancel Consultation Slot?</h3>
+            <p id="cancel-modal-desc" class="text-xs text-slate-600 mt-1">
+              This will mark the booking as Cancelled and immediately free the time slot for other students.
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button
+            type="button"
+            onclick="closeModal('modal-cancel-booking')"
+            class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+          >
+            Keep Booking
+          </button>
+          <button
+            type="button"
+            id="btn-confirm-cancel-booking"
+            class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors cursor-pointer"
+          >
+            Yes, Cancel &amp; Free Slot
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: RESET DEMO DATA CONFIRMATION MODAL                           -->
+  <!-- ===================================================================== -->
+  <div
+    id="modal-reset-demo"
+    role="dialog"
+    aria-modal="true"
+    class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden animate-modal">
+      <div class="p-6 space-y-4">
+        <div class="flex items-start gap-3.5">
+          <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Reset Fall 2026 Demo Data?</h3>
+            <p class="text-xs text-slate-600 mt-1">
+              This will restore default office hours, semester courses, and initial sample student bookings.
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button
+            type="button"
+            onclick="closeModal('modal-reset-demo')"
+            class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onclick="confirmResetDemoData()"
+            class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 transition-colors cursor-pointer"
+          >
+            Reset Demo State
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- FLOATING STICKY SLOT ACTION BAR (MOBILE & DESKTOP CONVENIENCE)        -->
+  <!-- ===================================================================== -->
+  <div id="floating-slot-bar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-xl bg-slate-900/95 backdrop-blur text-white rounded-2xl border border-slate-700 shadow-2xl px-4 py-3 flex items-center justify-between gap-3 animate-toast">
+    <div class="min-w-0">
+      <span class="block text-[10px] font-bold uppercase tracking-wider text-indigo-300">Slot Selected</span>
+      <p id="floating-slot-bar-text" class="text-xs sm:text-sm font-semibold truncate">
+        Thu, Nov 26 &bull; 10:20 AM - 10:40 AM
+      </p>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        type="button"
+        onclick="scrollToStudentForm()"
+        class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white transition-colors cursor-pointer"
+      >
+        Complete Booking &darr;
+      </button>
+      <button
+        type="button"
+        onclick="deselectStudentSlot()"
+        aria-label="Clear selected slot"
+        class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST NOTIFICATION CONTAINER                                          -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" aria-live="polite" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0">
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT                                                -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * =========================================================================
+     * 1. DEFAULT CONFIGURATION, CREDENTIALS & CONSTANTS
+     * =========================================================================
+     */
+    const DEFAULT_FACULTY_PROFILE = {
+      name: 'Dr. Mahmudul Hasan',
+      title: 'Associate Professor, Dept. of Data Science & CSE',
+      office: 'Room 412, Academic Building 2',
+      semester: 'Fall 2026',
+      meetLink: 'https://meet.google.com/abc-defg-hij'
+    };
+
+    const DEFAULT_AUTH_CREDENTIALS = {
+      email: 'm.hasan@university.edu',
+      facultyId: 'FAC-2041',
+      password: 'faculty2026'
+    };
+
+    const DAY_NAMES_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const DAY_NAMES_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const MONTH_NAMES_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    const DEFAULT_OFFICE_HOURS = {
+      slotDuration: 20,
+      bufferMinutes: 0,
+      advanceBookingDays: 10,
+      weekly: {
+        0: { active: true,  start1: '10:00', end1: '11:40', hasSecondBlock: true,  start2: '14:00', end2: '15:00', mode: 'Hybrid' },
+        1: { active: true,  start1: '10:00', end1: '11:40', hasSecondBlock: true,  start2: '14:00', end2: '15:00', mode: 'Hybrid' },
+        2: { active: true,  start1: '10:00', end1: '11:40', hasSecondBlock: true,  start2: '14:00', end2: '15:00', mode: 'Hybrid' },
+        3: { active: true,  start1: '10:00', end1: '11:40', hasSecondBlock: true,  start2: '14:00', end2: '15:00', mode: 'Hybrid' },
+        4: { active: true,  start1: '10:00', end1: '11:40', hasSecondBlock: true,  start2: '14:00', end2: '15:00', mode: 'Hybrid' },
+        5: { active: false, start1: '10:00', end1: '12:00', hasSecondBlock: false, start2: '14:00', end2: '16:00', mode: 'Online Meet Only' },
+        6: { active: false, start1: '10:00', end1: '12:00', hasSecondBlock: false, start2: '14:00', end2: '16:00', mode: 'Online Meet Only' }
+      }
+    };
+
+    const COURSE_COLOR_MAP = {
+      indigo: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      violet: 'bg-violet-50 text-violet-700 border-violet-200',
+      amber: 'bg-amber-50 text-amber-800 border-amber-200',
+      sky: 'bg-sky-50 text-sky-700 border-sky-200',
+      rose: 'bg-rose-50 text-rose-700 border-rose-200'
+    };
+
+    const DEFAULT_SEMESTER_COURSES = [
+      {
+        code: 'DSA 305',
+        title: 'Data Structures & Algorithms',
+        meta: 'Section 01 & 02 • Lab & Algorithm Review',
+        color: 'indigo',
+        badgeBg: COURSE_COLOR_MAP.indigo
+      },
+      {
+        code: 'STAT 204',
+        title: 'Applied Statistics & Probability',
+        meta: 'Section 01 • Statistical Modeling & Hypothesis Testing',
+        color: 'emerald',
+        badgeBg: COURSE_COLOR_MAP.emerald
+      },
+      {
+        code: 'DS 412',
+        title: 'Machine Learning & Data Mining',
+        meta: 'Section 01 • Capstone & Model Evaluation',
+        color: 'violet',
+        badgeBg: COURSE_COLOR_MAP.violet
+      },
+      {
+        code: 'CSE 103',
+        title: 'Structured Programming',
+        meta: 'Section 03 • C Programming & Debugging',
+        color: 'amber',
+        badgeBg: COURSE_COLOR_MAP.amber
+      }
+    ];
+
+    const STORAGE_KEYS = {
+      PROFILE: 'fc_single_fac_profile_v2',
+      OFFICE_HOURS: 'fc_single_fac_office_hours_v2',
+      AUTH_CREDS: 'fc_single_fac_auth_creds_v2',
+      AUTH_SESSION: 'fc_single_fac_auth_session_v2',
+      COURSES: 'fc_single_fac_courses_v2',
+      BOOKINGS: 'fc_single_fac_bookings_v2',
+      BLOCKED: 'fc_single_fac_blocked_v2',
+      SHEETS_URL: 'fc_single_fac_sheets_url_v2',
+      STUDENT_AUTOFILL: 'fc_single_fac_student_autofill_v2'
+    };
+
+    // Safely constructed Google Apps Script code without nested backticks or template interpolation
+    const APPS_SCRIPT_TEMPLATE = [
+      'function doPost(e) {',
+      '  var lock = LockService.getScriptLock();',
+      '  lock.tryLock(10000);',
+      '  try {',
+      '    var ss = SpreadsheetApp.getActiveSpreadsheet();',
+      '    var sheet = ss.getSheetByName("Bookings_Log");',
+      '    var headers = [',
+      '      "Booking_ID", "Booking_Date", "Day_of_Week", "Time_Slot",',
+      '      "Semester", "Course_Code", "Course_Title", "Student_Name",',
+      '      "Student_ID", "Student_Email", "Meeting_Mode", "Topic_Notes", "Status"',
+      '    ];',
+      '    if (!sheet) {',
+      '      sheet = ss.insertSheet("Bookings_Log");',
+      '      sheet.appendRow(headers);',
+      '      sheet.setFrozenRows(1);',
+      '      sheet.getRange(1, 1, 1, headers.length)',
+      '        .setFontWeight("bold")',
+      '        .setBackground("#1e293b")',
+      '        .setFontColor("#ffffff");',
+      '    }',
+      '    var payload = JSON.parse(e.postData.contents);',
+      '    var records = Array.isArray(payload.records) ? payload.records : [payload];',
+      '    records.forEach(function(rec) {',
+      '      var rowValues = [',
+      '        rec.bookingId, rec.dateKey, rec.dayOfWeek, rec.timeSlot,',
+      '        rec.semester, rec.courseCode, rec.courseTitle, rec.studentName,',
+      '        rec.studentId, rec.studentEmail, rec.meetingMode, rec.topicNotes, rec.status',
+      '      ];',
+      '      var lastRow = sheet.getLastRow();',
+      '      var existingRow = -1;',
+      '      if (lastRow > 1) {',
+      '        var ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();',
+      '        for (var i = 0; i < ids.length; i++) {',
+      '          if (String(ids[i][0]) === String(rec.bookingId)) {',
+      '            existingRow = i + 2;',
+      '            break;',
+      '          }',
+      '        }',
+      '      }',
+      '      if (existingRow > 0) {',
+      '        sheet.getRange(existingRow, 1, 1, rowValues.length).setValues([rowValues]);',
+      '      } else {',
+      '        sheet.appendRow(rowValues);',
+      '      }',
+      '    });',
+      '    sheet.autoResizeColumns(1, headers.length);',
+      '    return ContentService',
+      '      .createTextOutput(JSON.stringify({ ok: true, count: records.length }))',
+      '      .setMimeType(ContentService.MimeType.JSON);',
+      '  } catch (err) {',
+      '    return ContentService',
+      '      .createTextOutput(JSON.stringify({ ok: false, error: err.toString() }))',
+      '      .setMimeType(ContentService.MimeType.JSON);',
+      '  } finally {',
+      '    lock.releaseLock();',
+      '  }',
+      '}'
+    ].join('\n');
+
+    /**
+     * =========================================================================
+     * 2. APPLICATION STATE & STORAGE HELPERS
+     * =========================================================================
+     */
+    const state = {
+      activeTab: 'student',
+      profile: JSON.parse(JSON.stringify(DEFAULT_FACULTY_PROFILE)),
+      officeHours: JSON.parse(JSON.stringify(DEFAULT_OFFICE_HOURS)),
+      authCredentials: JSON.parse(JSON.stringify(DEFAULT_AUTH_CREDENTIALS)),
+      isFacultyAuthenticated: false,
+      courses: JSON.parse(JSON.stringify(DEFAULT_SEMESTER_COURSES)),
+      bookings: [],
+      blockedSlots: [],
+      sheetsWebAppUrl: '',
+
+      // Student selection state
+      selectedCourseCode: 'DSA 305',
+      selectedDateKey: null,
+      selectedTimeSlot: null,
+
+      // Faculty dashboard filter state
+      facultySelectedDateKey: null,
+      facultyCourseFilter: 'All',
+      facultyStatusFilter: 'All',
+      facultySearchQuery: '',
+      facultyDisplayMode: 'timeline'
+    };
+
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getInitials(name) {
+      const cleaned = (name || 'FH').replace(/^(Dr\.|Prof\.|Mr\.|Ms\.|Mrs\.)\s+/i, '').trim();
+      const parts = cleaned.split(/\s+/);
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function getCourseByCode(code) {
+      return state.courses.find(c => c.code === code) || state.courses[0] || {
+        code: code || 'COURSE',
+        title: 'Course Consultation',
+        meta: '',
+        color: 'indigo',
+        badgeBg: COURSE_COLOR_MAP.indigo
+      };
+    }
+
+    function formatDateKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateKey(dateKey) {
+      const parts = String(dateKey).split('-').map(Number);
+      return new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+    }
+
+    function formatTime12Hour(hhmm) {
+      const [hStr, mStr] = String(hhmm).split(':');
+      let h = parseInt(hStr, 10);
+      const m = parseInt(mStr, 10) || 0;
+      const suffix = h >= 12 ? 'PM' : 'AM';
+      h = h % 12;
+      if (h === 0) h = 12;
+      return `${h}:${String(m).padStart(2, '0')} ${suffix}`;
+    }
+
+    function buildSlotsFromWindow(startHHMM, endHHMM, durationMins, bufferMins) {
+      if (!startHHMM || !endHHMM) return [];
+      const [sh, sm] = startHHMM.split(':').map(Number);
+      const [eh, em] = endHHMM.split(':').map(Number);
+      const startTotal = sh * 60 + sm;
+      const endTotal = eh * 60 + em;
+      if (isNaN(startTotal) || isNaN(endTotal) || endTotal <= startTotal) return [];
+
+      const step = Math.max(5, durationMins + bufferMins);
+      const slots = [];
+      for (let t = startTotal; t + durationMins <= endTotal; t += step) {
+        const sH = String(Math.floor(t / 60)).padStart(2, '0');
+        const sM = String(t % 60).padStart(2, '0');
+        const eT = t + durationMins;
+        const eH = String(Math.floor(eT / 60)).padStart(2, '0');
+        const eM = String(eT % 60).padStart(2, '0');
+        slots.push(`${formatTime12Hour(`${sH}:${sM}`)} - ${formatTime12Hour(`${eH}:${eM}`)}`);
+      }
+      return slots;
+    }
+
+    function getTimeSlotsForDayOfWeek(dow) {
+      const cfg = state.officeHours.weekly[dow];
+      if (!cfg || !cfg.active) return [];
+      const dur = parseInt(state.officeHours.slotDuration, 10) || 20;
+      const buf = parseInt(state.officeHours.bufferMinutes, 10) || 0;
+      const block1 = buildSlotsFromWindow(cfg.start1, cfg.end1, dur, buf);
+      const block2 = cfg.hasSecondBlock ? buildSlotsFromWindow(cfg.start2, cfg.end2, dur, buf) : [];
+      return Array.from(new Set([...block1, ...block2]));
+    }
+
+    function getTimeSlotsForDateKey(dateKey) {
+      const d = parseDateKey(dateKey);
+      return getTimeSlotsForDayOfWeek(d.getDay());
+    }
+
+    function getUpcomingActiveDays() {
+      const windowDays = parseInt(state.officeHours.advanceBookingDays, 10) || 10;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const days = [];
+
+      for (let offset = 0; offset < windowDays; offset++) {
+        const d = new Date(today);
+        d.setDate(today.getDate() + offset);
+        const dow = d.getDay();
+        const cfg = state.officeHours.weekly[dow];
+        if (cfg && cfg.active) {
+          const slots = getTimeSlotsForDayOfWeek(dow);
+          if (slots.length > 0) {
+            days.push({
+              dateKey: formatDateKey(d),
+              dow,
+              dayFull: DAY_NAMES_FULL[dow],
+              dayShort: DAY_NAMES_SHORT[dow],
+              shortDate: `${MONTH_NAMES_SHORT[d.getMonth()]} ${d.getDate()}`,
+              fullDate: `${MONTH_NAMES_SHORT[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`,
+              isToday: offset === 0,
+              allowedMode: cfg.mode || 'Hybrid'
+            });
+          }
+        }
+      }
+      return days;
+    }
+
+    function getActiveBookingForSlot(dateKey, timeSlot) {
+      return state.bookings.find(
+        b => b.dateKey === dateKey && b.timeSlot === timeSlot && (b.status === 'Confirmed' || b.status === 'Completed')
+      );
+    }
+
+    function getBlockedEntryForSlot(dateKey, timeSlot) {
+      return state.blockedSlots.find(s => s.dateKey === dateKey && s.timeSlot === timeSlot);
+    }
+
+    function seedInitialDemoData() {
+      const activeDays = getUpcomingActiveDays();
+      const seededBookings = [];
+      const seededBlocked = [];
+
+      if (activeDays.length > 0) {
+        const d0 = activeDays[0];
+        const s0 = getTimeSlotsForDateKey(d0.dateKey);
+        if (s0[0]) {
+          seededBookings.push({
+            bookingId: 'FC-4812',
+            dateKey: d0.dateKey,
+            dayOfWeek: d0.dayFull,
+            timeSlot: s0[0],
+            semester: state.profile.semester,
+            courseCode: 'DSA 305',
+            courseTitle: 'Data Structures & Algorithms',
+            studentName: 'Tanvir Ahmed',
+            studentId: '2022-3-60-118',
+            studentEmail: 'tanvir.ahmed@university.edu',
+            meetingMode: d0.allowedMode === 'Online Meet Only' ? 'Online Meet' : 'In-Person',
+            topicNotes: 'AVL Tree rotation edge cases in Lab Assignment 4',
+            status: 'Confirmed',
+            createdAt: new Date().toISOString()
+          });
+        }
+        if (s0[2]) {
+          seededBookings.push({
+            bookingId: 'FC-4819',
+            dateKey: d0.dateKey,
+            dayOfWeek: d0.dayFull,
+            timeSlot: s0[2],
+            semester: state.profile.semester,
+            courseCode: 'DS 412',
+            courseTitle: 'Machine Learning & Data Mining',
+            studentName: 'Sadia Islam',
+            studentId: '2021-2-60-054',
+            studentEmail: 'sadia.islam@university.edu',
+            meetingMode: 'Online Meet',
+            topicNotes: 'Cross-validation F1-score comparison for capstone dataset',
+            status: 'Confirmed',
+            createdAt: new Date().toISOString()
+          });
+        }
+        if (s0[3]) {
+          seededBlocked.push({
+            dateKey: d0.dateKey,
+            timeSlot: s0[3],
+            reason: 'Department Curriculum Committee'
+          });
+        }
+      }
+
+      if (activeDays.length > 1) {
+        const d1 = activeDays[1];
+        const s1 = getTimeSlotsForDateKey(d1.dateKey);
+        if (s1[1]) {
+          seededBookings.push({
+            bookingId: 'FC-4825',
+            dateKey: d1.dateKey,
+            dayOfWeek: d1.dayFull,
+            timeSlot: s1[1],
+            semester: state.profile.semester,
+            courseCode: 'STAT 204',
+            courseTitle: 'Applied Statistics & Probability',
+            studentName: 'Rafiul Karim',
+            studentId: '2023-1-60-089',
+            studentEmail: 'rafiul.karim@university.edu',
+            meetingMode: d1.allowedMode === 'Online Meet Only' ? 'Online Meet' : 'In-Person',
+            topicNotes: 'Chi-square goodness-of-fit test problem set clarification',
+            status: 'Confirmed',
+            createdAt: new Date().toISOString()
+          });
+        }
+      }
+
+      state.bookings = seededBookings;
+      state.blockedSlots = seededBlocked;
+    }
+
+    function persistAppState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(state.profile));
+        localStorage.setItem(STORAGE_KEYS.OFFICE_HOURS, JSON.stringify(state.officeHours));
+        localStorage.setItem(STORAGE_KEYS.AUTH_CREDS, JSON.stringify(state.authCredentials));
+        localStorage.setItem(STORAGE_KEYS.COURSES, JSON.stringify(state.courses));
+        localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(state.bookings));
+        localStorage.setItem(STORAGE_KEYS.BLOCKED, JSON.stringify(state.blockedSlots));
+        localStorage.setItem(STORAGE_KEYS.SHEETS_URL, state.sheetsWebAppUrl || '');
+      } catch (err) {
+        console.warn('Could not persist state to localStorage:', err);
+      }
+    }
+
+    function loadAppState() {
+      try {
+        const p = localStorage.getItem(STORAGE_KEYS.PROFILE);
+        if (p) state.profile = { ...DEFAULT_FACULTY_PROFILE, ...JSON.parse(p) };
+
+        const oh = localStorage.getItem(STORAGE_KEYS.OFFICE_HOURS);
+        if (oh) state.officeHours = { ...DEFAULT_OFFICE_HOURS, ...JSON.parse(oh) };
+
+        const creds = localStorage.getItem(STORAGE_KEYS.AUTH_CREDS);
+        if (creds) state.authCredentials = { ...DEFAULT_AUTH_CREDENTIALS, ...JSON.parse(creds) };
+
+        state.isFacultyAuthenticated =
+          localStorage.getItem(STORAGE_KEYS.AUTH_SESSION) === 'true' ||
+          sessionStorage.getItem(STORAGE_KEYS.AUTH_SESSION) === 'true';
+
+        const c = localStorage.getItem(STORAGE_KEYS.COURSES);
+        if (c) {
+          const parsedCourses = JSON.parse(c);
+          if (Array.isArray(parsedCourses) && parsedCourses.length > 0) {
+            state.courses = parsedCourses;
+          }
+        }
+
+        const b = localStorage.getItem(STORAGE_KEYS.BOOKINGS);
+        const bl = localStorage.getItem(STORAGE_KEYS.BLOCKED);
+        if (b !== null) {
+          state.bookings = JSON.parse(b) || [];
+          state.blockedSlots = bl ? JSON.parse(bl) || [] : [];
+        } else {
+          seedInitialDemoData();
+          persistAppState();
+        }
+
+        state.sheetsWebAppUrl = localStorage.getItem(STORAGE_KEYS.SHEETS_URL) || '';
+      } catch (err) {
+        console.warn('Error loading state, initializing defaults:', err);
+        seedInitialDemoData();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 3. AUTHENTICATION HANDLERS (FACULTY LOGIN / LOGOUT)
+     * =========================================================================
+     */
+    function handleFacultyLogin(event) {
+      event.preventDefault();
+      const idInput = document.getElementById('login-identifier').value.trim().toLowerCase();
+      const passInput = document.getElementById('login-password').value;
+      const remember = document.getElementById('login-remember').checked;
+      const errBox = document.getElementById('login-error-box');
+      const errText = document.getElementById('login-error-text');
+
+      const validEmail = state.authCredentials.email.trim().toLowerCase();
+      const validFacId = state.authCredentials.facultyId.trim().toLowerCase();
+
+      if ((idInput === validEmail || idInput === validFacId) && passInput === state.authCredentials.password) {
+        errBox.classList.add('hidden');
+        state.isFacultyAuthenticated = true;
+        if (remember) {
+          localStorage.setItem(STORAGE_KEYS.AUTH_SESSION, 'true');
+          sessionStorage.removeItem(STORAGE_KEYS.AUTH_SESSION);
+        } else {
+          sessionStorage.setItem(STORAGE_KEYS.AUTH_SESSION, 'true');
+          localStorage.removeItem(STORAGE_KEYS.AUTH_SESSION);
+        }
+        document.getElementById('login-password').value = '';
+        renderAll();
+        showToast(`Welcome back, ${state.profile.name}!`, 'success');
+      } else {
+        errText.textContent = 'Invalid Faculty Email/ID or Password. Please try again.';
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function fillDemoFacultyCredentials() {
+      document.getElementById('login-identifier').value = state.authCredentials.email;
+      document.getElementById('login-password').value = state.authCredentials.password;
+      document.getElementById('login-error-box').classList.add('hidden');
+    }
+
+    function instantDemoFacultyLogin() {
+      fillDemoFacultyCredentials();
+      state.isFacultyAuthenticated = true;
+      localStorage.setItem(STORAGE_KEYS.AUTH_SESSION, 'true');
+      document.getElementById('login-password').value = '';
+      renderAll();
+      showToast(`Signed in as ${state.profile.name}`, 'success');
+    }
+
+    function toggleLoginPasswordVisibility() {
+      const inp = document.getElementById('login-password');
+      const btn = document.getElementById('btn-toggle-login-password');
+      if (!inp || !btn) return;
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        btn.textContent = 'Hide';
+      } else {
+        inp.type = 'password';
+        btn.textContent = 'Show';
+      }
+    }
+
+    function logoutFaculty() {
+      state.isFacultyAuthenticated = false;
+      localStorage.removeItem(STORAGE_KEYS.AUTH_SESSION);
+      sessionStorage.removeItem(STORAGE_KEYS.AUTH_SESSION);
+      renderAll();
+      showToast('Logged out of Faculty Portal.', 'success');
+    }
+
+    /**
+     * =========================================================================
+     * 4. HEADER & GLOBAL RENDER ORCHESTRATION
+     * =========================================================================
+     */
+    function renderHeaderAndBadges() {
+      const initials = getInitials(state.profile.name);
+      document.getElementById('header-faculty-initials').textContent = initials;
+      document.getElementById('header-faculty-name').textContent = state.profile.name;
+      document.getElementById('header-semester-badge').textContent = `Semester: ${state.profile.semester}`;
+      document.getElementById('header-faculty-subtitle').textContent = `${state.profile.title} • ${state.profile.office}`;
+      document.getElementById('footer-faculty-text').textContent = `${state.profile.name} • ${state.profile.semester} Academic Consultation System`;
+
+      const activeBookingsCount = state.bookings.filter(b => b.status === 'Confirmed' || b.status === 'Completed').length;
+      document.getElementById('badge-mybookings-count').textContent = String(activeBookingsCount);
+
+      const lockIcon = document.getElementById('faculty-tab-lock-icon');
+      const unlockIcon = document.getElementById('faculty-tab-unlock-icon');
+      const authBadge = document.getElementById('faculty-tab-auth-badge');
+      const logoutBtn = document.getElementById('btn-header-logout');
+
+      if (state.isFacultyAuthenticated) {
+        lockIcon.classList.add('hidden');
+        unlockIcon.classList.remove('hidden');
+        authBadge.classList.remove('hidden');
+        authBadge.classList.add('inline-flex');
+        logoutBtn.classList.remove('hidden');
+        logoutBtn.classList.add('inline-flex');
+      } else {
+        lockIcon.classList.remove('hidden');
+        unlockIcon.classList.add('hidden');
+        authBadge.classList.add('hidden');
+        authBadge.classList.remove('inline-flex');
+        logoutBtn.classList.add('hidden');
+        logoutBtn.classList.remove('inline-flex');
+      }
+    }
+
+    function renderAll() {
+      renderHeaderAndBadges();
+      renderStudentPortal();
+      renderMyBookingsView();
+      renderFacultyPortalView();
+    }
+
+    /**
+     * =========================================================================
+     * 5. STUDENT BOOKING PORTAL RENDERING & INTERACTIONS
+     * =========================================================================
+     */
+    function renderStudentPortal() {
+      // Top Faculty Banner
+      document.getElementById('banner-faculty-avatar').textContent = getInitials(state.profile.name);
+      document.getElementById('banner-faculty-name').textContent = state.profile.name;
+      document.getElementById('banner-semester-pill').textContent = `${state.profile.semester} Office Hours`;
+      document.getElementById('banner-faculty-role').textContent = state.profile.title;
+      document.getElementById('banner-faculty-office').textContent = state.profile.office;
+      document.getElementById('banner-faculty-meetlink').textContent = state.profile.meetLink;
+      document.getElementById('banner-slot-duration-label').textContent = `${state.officeHours.slotDuration}-Minute Consultation Slots`;
+      document.getElementById('student-booking-window-hint').textContent = `Bookings open up to ${state.officeHours.advanceBookingDays} days ahead`;
+
+      // Banner Course Pills
+      const bannerPillsEl = document.getElementById('banner-course-pills');
+      bannerPillsEl.innerHTML = state.courses
+        .map(c => `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${c.badgeBg}">${escapeHTML(c.code)}</span>`)
+        .join('');
+
+      // Weekly Office Hours Strip
+      const weeklyStripEl = document.getElementById('student-weekly-hours-strip');
+      weeklyStripEl.innerHTML = [0, 1, 2, 3, 4, 5, 6]
+        .map(dow => {
+          const cfg = state.officeHours.weekly[dow];
+          if (!cfg || !cfg.active) {
+            return `
+              <div class="rounded-xl border border-slate-200/70 bg-slate-50/70 px-3 py-2 text-xs">
+                <div class="font-bold text-slate-400">${DAY_NAMES_SHORT[dow]}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">No Office Hours</div>
+              </div>
+            `;
+          }
+          const range1 = `${formatTime12Hour(cfg.start1)}–${formatTime12Hour(cfg.end1)}`;
+          const range2 = cfg.hasSecondBlock ? ` &amp; ${formatTime12Hour(cfg.start2)}–${formatTime12Hour(cfg.end2)}` : '';
+          return `
+            <div class="rounded-xl border border-indigo-100 bg-indigo-50/40 px-3 py-2 text-xs">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-bold text-slate-800">${DAY_NAMES_SHORT[dow]}</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-white text-indigo-700 border border-indigo-200/70">${escapeHTML(cfg.mode)}</span>
+              </div>
+              <div class="text-[11px] text-slate-600 mt-1 leading-snug">${range1}${range2}</div>
+            </div>
+          `;
+        })
+        .join('');
+
+      // Step 1: Course Cards
+      if (!state.courses.some(c => c.code === state.selectedCourseCode) && state.courses.length > 0) {
+        state.selectedCourseCode = state.courses[0].code;
+      }
+
+      const courseGridEl = document.getElementById('student-course-grid');
+      courseGridEl.innerHTML = state.courses
+        .map(course => {
+          const isSelected = course.code === state.selectedCourseCode;
+          return `
+            <button
+              type="button"
+              onclick="selectStudentCourse('${escapeHTML(course.code)}')"
+              class="text-left rounded-2xl p-4 border-2 transition-all cursor-pointer flex flex-col justify-between gap-3 ${
+                isSelected
+                  ? 'border-indigo-600 bg-indigo-50/40 shadow-sm'
+                  : 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50/60'
+              }"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-extrabold border ${course.badgeBg}">
+                  ${escapeHTML(course.code)}
+                </span>
+                ${
+                  isSelected
+                    ? '<span class="inline-flex items-center gap-1 text-xs font-bold text-indigo-700"><span class="w-2 h-2 rounded-full bg-indigo-600"></span>Selected</span>'
+                    : '<span class="text-xs text-slate-400">Select</span>'
+                }
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHTML(course.title)}</h3>
+                <p class="text-xs text-slate-500 mt-1">${escapeHTML(course.meta || '')}</p>
+              </div>
+            </button>
+          `;
+        })
+        .join('');
+
+      const activeCourse = getCourseByCode(state.selectedCourseCode);
+      document.getElementById('step2-selected-course-pill').innerHTML = `
+        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border ${activeCourse.badgeBg}">
+          Course: ${escapeHTML(activeCourse.code)} &mdash; ${escapeHTML(activeCourse.title)}
+        </span>
+      `;
+
+      // Step 2: Upcoming Active Days
+      const activeDays = getUpcomingActiveDays();
+      const dateGridEl = document.getElementById('student-date-grid');
+      const slotsGridEl = document.getElementById('student-timeslots-grid');
+
+      if (activeDays.length === 0) {
+        dateGridEl.innerHTML = `<div class="col-span-full p-5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-medium">No active office-hour days configured in the upcoming ${state.officeHours.advanceBookingDays}-day window.</div>`;
+        slotsGridEl.innerHTML = '';
+        updateFloatingSlotBar(false);
+        return;
+      }
+
+      if (!activeDays.some(d => d.dateKey === state.selectedDateKey)) {
+        state.selectedDateKey = activeDays[0].dateKey;
+        state.selectedTimeSlot = null;
+      }
+
+      document.getElementById('student-days-count-hint').textContent = `Showing ${activeDays.length} active consultation days`;
+
+      dateGridEl.innerHTML = activeDays
+        .map(day => {
+          const isSelected = day.dateKey === state.selectedDateKey;
+          const allSlots = getTimeSlotsForDateKey(day.dateKey);
+          const openCount = allSlots.filter(
+            s => !getActiveBookingForSlot(day.dateKey, s) && !getBlockedEntryForSlot(day.dateKey, s)
+          ).length;
+
+          return `
+            <button
+              type="button"
+              onclick="selectStudentDate('${day.dateKey}')"
+              class="rounded-2xl p-3.5 text-left border-2 transition-all cursor-pointer ${
+                isSelected
+                  ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm'
+                  : 'border-slate-200 bg-white hover:border-indigo-300 text-slate-900'
+              }"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase ${isSelected ? 'text-indigo-100' : 'text-slate-500'}">${day.dayShort}</span>
+                ${
+                  day.isToday
+                    ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isSelected ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-700'}">Today</span>`
+                    : ''
+                }
+              </div>
+              <div class="text-sm sm:text-base font-extrabold mt-1">${day.shortDate}</div>
+              <div class="text-[11px] mt-1.5 font-semibold ${
+                isSelected
+                  ? 'text-indigo-100'
+                  : openCount > 0
+                  ? 'text-emerald-600'
+                  : 'text-rose-500'
+              }">
+                ${openCount} of ${allSlots.length} open
+              </div>
+            </button>
+          `;
+        })
+        .join('');
+
+      const currentDayObj = activeDays.find(d => d.dateKey === state.selectedDateKey) || activeDays[0];
+      const dayTimeSlots = getTimeSlotsForDateKey(currentDayObj.dateKey);
+
+      document.getElementById('student-slots-heading').textContent =
+        `Available Time Slots for ${currentDayObj.dayFull}, ${currentDayObj.fullDate}`;
+
+      slotsGridEl.innerHTML = dayTimeSlots
+        .map(slot => {
+          const booked = getActiveBookingForSlot(currentDayObj.dateKey, slot);
+          const blocked = getBlockedEntryForSlot(currentDayObj.dateKey, slot);
+          const isSelected = state.selectedTimeSlot === slot && !booked && !blocked;
+
+          if (booked) {
+            const bookedCourse = getCourseByCode(booked.courseCode);
+            return `
+              <div class="rounded-xl border border-slate-200 bg-slate-100/80 p-3.5 opacity-80 select-none">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-slate-500 line-through">${escapeHTML(slot)}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Booked</span>
+                </div>
+                <div class="mt-2 flex items-center justify-between">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${bookedCourse.badgeBg}">
+                    ${escapeHTML(booked.courseCode)}
+                  </span>
+                  <span class="text-[11px] text-slate-400">Student Private</span>
+                </div>
+              </div>
+            `;
+          }
+
+          if (blocked) {
+            return `
+              <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 opacity-85 select-none">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-amber-800">${escapeHTML(slot)}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900">Blocked</span>
+                </div>
+                <p class="text-[11px] text-amber-700 mt-2 truncate">${escapeHTML(blocked.reason || 'Unavailable')}</p>
+              </div>
+            `;
+          }
+
+          return `
+            <button
+              type="button"
+              onclick="selectStudentTimeSlot('${escapeHTML(slot)}')"
+              class="text-left rounded-xl p-3.5 border-2 transition-all cursor-pointer ${
+                isSelected
+                  ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm'
+                  : 'border-emerald-200/90 bg-emerald-50/30 hover:border-indigo-400 hover:bg-indigo-50/40 text-slate-900'
+              }"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs sm:text-sm font-bold">${escapeHTML(slot)}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  isSelected ? 'bg-white text-indigo-700' : 'bg-emerald-100 text-emerald-700'
+                }">
+                  ${isSelected ? 'Selected' : 'Open'}
+                </span>
+              </div>
+              <p class="text-[11px] mt-1.5 ${isSelected ? 'text-indigo-100' : 'text-slate-500'}">
+                ${escapeHTML(currentDayObj.allowedMode)} &bull; Click to book
+              </p>
+            </button>
+          `;
+        })
+        .join('');
+
+      // Step 3 Locked/Unlocked State
+      const lockedEl = document.getElementById('step3-locked');
+      const unlockedEl = document.getElementById('step3-unlocked');
+      const step3Badge = document.getElementById('step3-badge');
+
+      if (!state.selectedTimeSlot || !dayTimeSlots.includes(state.selectedTimeSlot)) {
+        state.selectedTimeSlot = null;
+        lockedEl.classList.remove('hidden');
+        unlockedEl.classList.add('hidden');
+        updateFloatingSlotBar(false);
+        step3Badge.className = 'inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-200 text-slate-600 text-xs font-bold transition-colors';
+      } else {
+        lockedEl.classList.add('hidden');
+        unlockedEl.classList.remove('hidden');
+        step3Badge.className = 'inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold transition-colors';
+
+        updateFloatingSlotBar(
+          state.activeTab === 'student',
+          `${currentDayObj.dayShort}, ${currentDayObj.shortDate} • ${state.selectedTimeSlot}`
+        );
+
+        refreshStudentAutofillBar();
+
+        const course = getCourseByCode(state.selectedCourseCode);
+        const allowedMode = currentDayObj.allowedMode || 'Hybrid';
+
+        document.getElementById('student-selection-summary').innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Selected Consultation Slot</span>
+              <h3 class="text-base font-extrabold text-slate-900 mt-0.5">
+                ${escapeHTML(currentDayObj.dayFull)}, ${escapeHTML(currentDayObj.fullDate)} &bull; ${escapeHTML(state.selectedTimeSlot)}
+              </h3>
+              <p class="text-xs text-slate-600 mt-1">
+                Course: <strong>${escapeHTML(course.code)} (${escapeHTML(course.title)})</strong> &bull; Faculty: <strong>${escapeHTML(state.profile.name)}</strong>
+              </p>
+            </div>
+            <span class="self-start sm:self-center px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-indigo-200 text-indigo-700">
+              ${state.officeHours.slotDuration} Mins
+            </span>
+          </div>
+        `;
+
+        // Enforce Day Meeting Mode Restrictions
+        document.getElementById('day-mode-restriction-badge').textContent = allowedMode;
+        document.getElementById('radio-office-hint').textContent = state.profile.office;
+        document.getElementById('radio-meet-hint').textContent = state.profile.meetLink;
+
+        const inPersonRadio = document.querySelector('input[name="meetingMode"][value="In-Person"]');
+        const onlineRadio = document.querySelector('input[name="meetingMode"][value="Online Meet"]');
+        const cardInPerson = document.getElementById('card-mode-inperson');
+        const cardOnline = document.getElementById('card-mode-online');
+
+        if (allowedMode === 'In-Person Only') {
+          inPersonRadio.disabled = false;
+          inPersonRadio.checked = true;
+          onlineRadio.disabled = true;
+          cardOnline.classList.add('opacity-45', 'pointer-events-none');
+          cardInPerson.classList.remove('opacity-45', 'pointer-events-none');
+        } else if (allowedMode === 'Online Meet Only') {
+          onlineRadio.disabled = false;
+          onlineRadio.checked = true;
+          inPersonRadio.disabled = true;
+          cardInPerson.classList.add('opacity-45', 'pointer-events-none');
+          cardOnline.classList.remove('opacity-45', 'pointer-events-none');
+        } else {
+          inPersonRadio.disabled = false;
+          onlineRadio.disabled = false;
+          cardInPerson.classList.remove('opacity-45', 'pointer-events-none');
+          cardOnline.classList.remove('opacity-45', 'pointer-events-none');
+        }
+        refreshMeetingModeCards();
+      }
+    }
+
+    function refreshMeetingModeCards() {
+      const selected = document.querySelector('input[name="meetingMode"]:checked');
+      const val = selected ? selected.value : 'In-Person';
+      const cardInPerson = document.getElementById('card-mode-inperson');
+      const cardOnline = document.getElementById('card-mode-online');
+      if (!cardInPerson || !cardOnline) return;
+
+      if (val === 'In-Person') {
+        cardInPerson.className = 'flex items-center gap-3 p-3.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/40 cursor-pointer transition-all';
+        cardOnline.className = 'flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 cursor-pointer transition-all';
+      } else {
+        cardOnline.className = 'flex items-center gap-3 p-3.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/40 cursor-pointer transition-all';
+        cardInPerson.className = 'flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 cursor-pointer transition-all';
+      }
+    }
+
+    function selectStudentCourse(code) {
+      state.selectedCourseCode = code;
+      renderStudentPortal();
+    }
+
+    function selectStudentDate(dateKey) {
+      state.selectedDateKey = dateKey;
+      state.selectedTimeSlot = null;
+      renderStudentPortal();
+    }
+
+    function selectStudentTimeSlot(slot) {
+      state.selectedTimeSlot = slot;
+      renderStudentPortal();
+      scrollToStudentForm();
+    }
+
+    function deselectStudentSlot() {
+      state.selectedTimeSlot = null;
+      renderStudentPortal();
+    }
+
+    function submitStudentBooking(event) {
+      event.preventDefault();
+      if (!state.selectedDateKey || !state.selectedTimeSlot) {
+        showToast('Please choose an available time slot first.', 'error');
+        return;
+      }
+
+      const nameEl = document.getElementById('inp-student-name');
+      const idEl = document.getElementById('inp-student-id');
+      const emailEl = document.getElementById('inp-student-email');
+      const topicEl = document.getElementById('inp-discussion-topic');
+
+      const nameVal = nameEl.value.trim();
+      const idVal = idEl.value.trim();
+      const emailVal = emailEl.value.trim();
+      const topicVal = topicEl.value.trim();
+
+      let valid = true;
+      const setFieldErr = (errId, msg) => {
+        const el = document.getElementById(errId);
+        if (!el) return;
+        if (msg) {
+          el.textContent = msg;
+          el.classList.remove('hidden');
+          valid = false;
+        } else {
+          el.classList.add('hidden');
+        }
+      };
+
+      setFieldErr('err-student-name', nameVal.length < 2 ? 'Please enter your full name.' : '');
+      setFieldErr('err-student-id', idVal.length < 3 ? 'Please enter a valid student ID.' : '');
+      setFieldErr('err-student-email', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal) ? 'Please enter a valid email address.' : '');
+      setFieldErr('err-discussion-topic', topicVal.length < 4 ? 'Please briefly describe your consultation topic.' : '');
+
+      if (!valid) return;
+
+      // Double-booking race guard
+      if (getActiveBookingForSlot(state.selectedDateKey, state.selectedTimeSlot) || getBlockedEntryForSlot(state.selectedDateKey, state.selectedTimeSlot)) {
+        showToast('Sorry, that slot was just taken. Please pick another open slot.', 'error');
+        state.selectedTimeSlot = null;
+        renderAll();
+        return;
+      }
+
+      const course = getCourseByCode(state.selectedCourseCode);
+      const dateObj = parseDateKey(state.selectedDateKey);
+      const modeRadio = document.querySelector('input[name="meetingMode"]:checked');
+      const meetingMode = modeRadio ? modeRadio.value : 'In-Person';
+      const randomNum = Math.floor(1000 + Math.random() * 9000);
+
+      const newBooking = {
+        bookingId: `FC-${randomNum}`,
+        dateKey: state.selectedDateKey,
+        dayOfWeek: DAY_NAMES_FULL[dateObj.getDay()],
+        timeSlot: state.selectedTimeSlot,
+        semester: state.profile.semester,
+        courseCode: course.code,
+        courseTitle: course.title,
+        studentName: nameVal,
+        studentId: idVal,
+        studentEmail: emailVal,
+        meetingMode,
+        topicNotes: topicVal,
+        status: 'Confirmed',
+        createdAt: new Date().toISOString()
+      };
+
+      state.bookings.push(newBooking);
+      persistAppState();
+
+      try {
+        localStorage.setItem(
+          STORAGE_KEYS.STUDENT_AUTOFILL,
+          JSON.stringify({
+            studentName: newBooking.studentName,
+            studentId: newBooking.studentId,
+            studentEmail: newBooking.studentEmail
+          })
+        );
+      } catch (e) {
+        console.warn(e);
+      }
+
+      pushBookingToGoogleSheet(newBooking);
+
+      topicEl.value = '';
+      state.selectedTimeSlot = null;
+      renderAll();
+      openBookingConfirmationModal(newBooking);
+    }
+
+    function openBookingConfirmationModal(booking) {
+      const bodyEl = document.getElementById('modal-booking-success-body');
+      const locationInfo = booking.meetingMode === 'Online Meet' ? state.profile.meetLink : state.profile.office;
+      bodyEl.innerHTML = `
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-slate-500">Reference ID</span>
+            <span class="font-mono font-extrabold text-indigo-700 text-sm">${escapeHTML(booking.bookingId)}</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-slate-500">Course</span>
+            <span class="font-bold text-slate-900">${escapeHTML(booking.courseCode)} &mdash; ${escapeHTML(booking.courseTitle)}</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-slate-500">Date &amp; Time</span>
+            <span class="font-bold text-slate-900">${escapeHTML(booking.dayOfWeek)}, ${escapeHTML(booking.dateKey)} (${escapeHTML(booking.timeSlot)})</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-slate-500">Mode &amp; Location</span>
+            <span class="font-bold text-slate-900">${escapeHTML(booking.meetingMode)} &bull; ${escapeHTML(locationInfo)}</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-slate-500">Student</span>
+            <span class="font-bold text-slate-900">${escapeHTML(booking.studentName)} (${escapeHTML(booking.studentId)})</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-end gap-2.5">
+          <button
+            type="button"
+            onclick="downloadICSForBooking('${escapeHTML(booking.bookingId)}')"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Download .ics Calendar Invite</span>
+          </button>
+          <button
+            type="button"
+            onclick="closeModal('modal-booking-success')"
+            class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            Done
+          </button>
+        </div>
+      `;
+      openModal('modal-booking-success');
+    }
+
+    /**
+     * =========================================================================
+     * 6. MY BOOKINGS VIEW RENDERING
+     * =========================================================================
+     */
+    function renderMyBookingsView() {
+      const container = document.getElementById('mybookings-list-container');
+      const filterInput = document.getElementById('mybookings-filter-input');
+      if (!container) return;
+
+      const query = filterInput ? filterInput.value.trim().toLowerCase() : '';
+      const filtered = state.bookings
+        .slice()
+        .reverse()
+        .filter(b => {
+          if (!query) return true;
+          return (
+            b.bookingId.toLowerCase().includes(query) ||
+            b.studentName.toLowerCase().includes(query) ||
+            b.studentId.toLowerCase().includes(query) ||
+            b.courseCode.toLowerCase().includes(query)
+          );
+        });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center shadow-card">
+            <h3 class="text-base font-bold text-slate-800">No Consultation Bookings Found</h3>
+            <p class="text-xs text-slate-500 mt-1">Book an open slot from the Student Booking tab to see your session receipt here.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map(b => {
+          const course = getCourseByCode(b.courseCode);
+          const isCancelled = b.status === 'Cancelled';
+          const isCompleted = b.status === 'Completed';
+          const badgeClass = isCancelled
+            ? 'bg-rose-50 text-rose-700 border-rose-200'
+            : isCompleted
+            ? 'bg-slate-100 text-slate-700 border-slate-200'
+            : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-card flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              <div class="space-y-1.5">
+                <div class="flex items-center flex-wrap gap-2">
+                  <span class="font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-lg bg-slate-900 text-white">${escapeHTML(b.bookingId)}</span>
+                  <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold border ${course.badgeBg}">${escapeHTML(b.courseCode)}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeClass}">${escapeHTML(b.status)}</span>
+                </div>
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">
+                  ${escapeHTML(b.dayOfWeek)}, ${escapeHTML(b.dateKey)} &bull; ${escapeHTML(b.timeSlot)}
+                </h3>
+                <p class="text-xs text-slate-600">
+                  Student: <strong>${escapeHTML(b.studentName)}</strong> (${escapeHTML(b.studentId)}) &bull; Mode: <strong>${escapeHTML(b.meetingMode)}</strong>
+                </p>
+                <p class="text-xs text-slate-500">Topic: ${escapeHTML(b.topicNotes)}</p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                ${
+                  !isCancelled
+                    ? `
+                      <button
+                        type="button"
+                        onclick="downloadICSForBooking('${escapeHTML(b.bookingId)}')"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors cursor-pointer"
+                      >
+                        Download .ics
+                      </button>
+                      <button
+                        type="button"
+                        onclick="promptCancelBooking('${escapeHTML(b.bookingId)}')"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer"
+                      >
+                        Cancel Booking
+                      </button>
+                    `
+                    : ''
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * =========================================================================
+     * 7. FACULTY PORTAL DASHBOARD RENDERING & ACTIONS
+     * =========================================================================
+     */
+    function renderFacultyPortalView() {
+      const loginGateEl = document.getElementById('faculty-login-gate');
+      const authViewEl = document.getElementById('faculty-authenticated-view');
+      if (!loginGateEl || !authViewEl) return;
+
+      if (!state.isFacultyAuthenticated) {
+        loginGateEl.classList.remove('hidden');
+        authViewEl.classList.add('hidden');
+        return;
+      }
+
+      loginGateEl.classList.add('hidden');
+      authViewEl.classList.remove('hidden');
+
+      document.getElementById('dash-semester-label').textContent = state.profile.semester;
+
+      // Sheets Connection Button
+      const sheetsBtn = document.getElementById('btn-sheets-status');
+      if (state.sheetsWebAppUrl) {
+        sheetsBtn.className = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition-all cursor-pointer shadow-xs';
+        sheetsBtn.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Google Sheet Connected</span>`;
+      } else {
+        sheetsBtn.className = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-all cursor-pointer shadow-xs';
+        sheetsBtn.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Connect Google Sheet</span>`;
+      }
+
+      // Quick-Edit Weekly Office Hours Summary Bar
+      const activeDayNames = [0, 1, 2, 3, 4, 5, 6]
+        .filter(d => state.officeHours.weekly[d] && state.officeHours.weekly[d].active)
+        .map(d => DAY_NAMES_SHORT[d]);
+
+      document.getElementById('faculty-hours-summary-bar').innerHTML = `
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+          <span><strong class="text-slate-800">Active Days:</strong> ${activeDayNames.length > 0 ? activeDayNames.join(', ') : 'None'}</span>
+          <span><strong class="text-slate-800">Slot Duration:</strong> ${state.officeHours.slotDuration} mins (${state.officeHours.bufferMinutes}m buffer)</span>
+          <span><strong class="text-slate-800">Room:</strong> ${escapeHTML(state.profile.office)}</span>
+        </div>
+        <div class="flex items-center gap-3 text-xs">
+          <button type="button" onclick="openCustomizeModal('hours')" class="font-semibold text-indigo-600 hover:text-indigo-800 underline cursor-pointer">Edit Weekly Hours</button>
+          <button type="button" onclick="openCustomizeModal('profile')" class="font-semibold text-slate-600 hover:text-slate-900 underline cursor-pointer">Edit Courses (${state.courses.length})</button>
+        </div>
+      `;
+
+      // KPI Summary Cards
+      const activeDays = getUpcomingActiveDays();
+      const todayKey = formatDateKey(new Date());
+      const todaysBookings = state.bookings.filter(b => b.dateKey === todayKey && b.status !== 'Cancelled').length;
+      const activeSemesterBookings = state.bookings.filter(b => b.status === 'Confirmed').length;
+      const completedSessions = state.bookings.filter(b => b.status === 'Completed').length;
+
+      let openSlotsCount = 0;
+      activeDays.forEach(d => {
+        const slots = getTimeSlotsForDateKey(d.dateKey);
+        slots.forEach(s => {
+          if (!getActiveBookingForSlot(d.dateKey, s) && !getBlockedEntryForSlot(d.dateKey, s)) {
+            openSlotsCount++;
+          }
+        });
+      });
+
+      document.getElementById('faculty-kpi-grid').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-card">
+          <span class="text-xs font-semibold text-slate-500">Today's Consultations</span>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">${todaysBookings}</div>
+          <span class="text-[11px] text-slate-400 mt-1 block">${todayKey}</span>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-card">
+          <span class="text-xs font-semibold text-slate-500">Confirmed Upcoming</span>
+          <div class="text-2xl font-extrabold text-indigo-600 mt-1">${activeSemesterBookings}</div>
+          <span class="text-[11px] text-slate-400 mt-1 block">Active student bookings</span>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-card">
+          <span class="text-xs font-semibold text-slate-500">Completed Sessions</span>
+          <div class="text-2xl font-extrabold text-emerald-600 mt-1">${completedSessions}</div>
+          <span class="text-[11px] text-slate-400 mt-1 block">Logged in ${escapeHTML(state.profile.semester)}</span>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-card">
+          <span class="text-xs font-semibold text-slate-500">Open Slots Remaining</span>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">${openSlotsCount}</div>
+          <span class="text-[11px] text-slate-400 mt-1 block">Next ${state.officeHours.advanceBookingDays} days</span>
+        </div>
+      `;
+
+      // Day Filter Pills
+      if (!state.facultySelectedDateKey && activeDays.length > 0) {
+        state.facultySelectedDateKey = activeDays[0].dateKey;
+      }
+
+      const dayPillsEl = document.getElementById('faculty-day-pills');
+      const allDaysSelected = state.facultySelectedDateKey === 'ALL';
+      dayPillsEl.innerHTML = `
+        <button
+          type="button"
+          onclick="setFacultySelectedDate('ALL')"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold border transition-all shrink-0 cursor-pointer ${
+            allDaysSelected
+              ? 'bg-slate-900 text-white border-slate-900'
+              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+          }"
+        >
+          All Days (${state.bookings.length})
+        </button>
+        ${activeDays
+          .map(d => {
+            const isSel = state.facultySelectedDateKey === d.dateKey;
+            const count = state.bookings.filter(b => b.dateKey === d.dateKey && b.status !== 'Cancelled').length;
+            return `
+              <button
+                type="button"
+                onclick="setFacultySelectedDate('${d.dateKey}')"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold border transition-all shrink-0 cursor-pointer ${
+                  isSel
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'
+                }"
+              >
+                ${d.dayShort}, ${d.shortDate} <span class="ml-1 px-1.5 py-0.2 rounded-full text-[10px] ${isSel ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}">${count}</span>
+              </button>
+            `;
+          })
+          .join('')}
+      `;
+
+      // Course Filter Pills
+      const coursePillsEl = document.getElementById('faculty-course-filter-pills');
+      coursePillsEl.innerHTML = `
+        <button
+          type="button"
+          onclick="setFacultyCourseFilter('All')"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+            state.facultyCourseFilter === 'All'
+              ? 'bg-indigo-600 text-white border-indigo-600'
+              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+          }"
+        >
+          All Courses
+        </button>
+        ${state.courses
+          .map(c => {
+            const active = state.facultyCourseFilter === c.code;
+            return `
+              <button
+                type="button"
+                onclick="setFacultyCourseFilter('${escapeHTML(c.code)}')"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                  active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'
+                }"
+              >
+                ${escapeHTML(c.code)}
+              </button>
+            `;
+          })
+          .join('')}
+      `;
+
+      // Render Schedule Content (Timeline vs 13-Col Google Sheet Table)
+      const contentEl = document.getElementById('faculty-schedule-content');
+      const query = state.facultySearchQuery.trim().toLowerCase();
+
+      const matchesFilters = booking => {
+        if (state.facultyCourseFilter !== 'All' && booking.courseCode !== state.facultyCourseFilter) return false;
+        if (state.facultyStatusFilter !== 'All' && booking.status !== state.facultyStatusFilter) return false;
+        if (query) {
+          const hay = `${booking.bookingId} ${booking.studentName} ${booking.studentId} ${booking.studentEmail} ${booking.courseCode} ${booking.topicNotes}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      };
+
+      if (state.facultyDisplayMode === 'timeline' && state.facultySelectedDateKey !== 'ALL') {
+        const dayObj = activeDays.find(d => d.dateKey === state.facultySelectedDateKey);
+        const slots = getTimeSlotsForDateKey(state.facultySelectedDateKey);
+
+        const rowsHTML = slots
+          .map(slot => {
+            const booking = state.bookings.find(
+              b => b.dateKey === state.facultySelectedDateKey && b.timeSlot === slot && b.status !== 'Cancelled'
+            );
+            const blocked = getBlockedEntryForSlot(state.facultySelectedDateKey, slot);
+
+            if (booking) {
+              if (!matchesFilters(booking)) return '';
+              const course = getCourseByCode(booking.courseCode);
+              return `
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                  <div class="space-y-1.5">
+                    <div class="flex items-center flex-wrap gap-2">
+                      <span class="text-xs sm:text-sm font-extrabold text-indigo-700">${escapeHTML(slot)}</span>
+                      <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${escapeHTML(booking.bookingId)}</span>
+                      <span class="px-2 py-0.5 rounded text-xs font-bold border ${course.badgeBg}">${escapeHTML(booking.courseCode)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                        booking.status === 'Completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'
+                      }">${escapeHTML(booking.status)}</span>
+                    </div>
+                    <div class="text-sm font-bold text-slate-900">
+                      ${escapeHTML(booking.studentName)} <span class="font-normal text-xs text-slate-500">(${escapeHTML(booking.studentId)} &bull; ${escapeHTML(booking.studentEmail)})</span>
+                    </div>
+                    <p class="text-xs text-slate-600">
+                      <strong>Mode:</strong> ${escapeHTML(booking.meetingMode)} &bull; <strong>Topic:</strong> ${escapeHTML(booking.topicNotes)}
+                    </p>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    ${
+                      booking.status === 'Confirmed'
+                        ? `<button type="button" onclick="markBookingCompleted('${escapeHTML(booking.bookingId)}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors cursor-pointer">Mark Completed</button>`
+                        : ''
+                    }
+                    <button type="button" onclick="promptCancelBooking('${escapeHTML(booking.bookingId)}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer">
+                      Cancel &amp; Free Slot
+                    </button>
+                  </div>
+                </div>
+              `;
+            }
+
+            if (blocked) {
+              if (state.facultyStatusFilter !== 'All' && state.facultyStatusFilter !== 'Blocked') return '';
+              if (state.facultyCourseFilter !== 'All' || query) return '';
+              return `
+                <div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-3.5 flex items-center justify-between gap-3">
+                  <div>
+                    <span class="text-xs sm:text-sm font-bold text-amber-900">${escapeHTML(slot)}</span>
+                    <span class="ml-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-200/80 text-amber-900">Blocked</span>
+                    <span class="ml-2 text-xs text-amber-800">${escapeHTML(blocked.reason || 'Blocked by Faculty')}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="toggleBlockSlot('${escapeHTML(state.facultySelectedDateKey)}', '${escapeHTML(slot)}')"
+                    class="px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-900 bg-white hover:bg-amber-100 border border-amber-300 transition-colors cursor-pointer"
+                  >
+                    Unblock Slot
+                  </button>
+                </div>
+              `;
+            }
+
+            if (state.facultyStatusFilter !== 'All' || state.facultyCourseFilter !== 'All' || query) return '';
+            return `
+              <div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-xs sm:text-sm font-semibold text-slate-600">${escapeHTML(slot)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Open Slot</span>
+                </div>
+                <button
+                  type="button"
+                  onclick="toggleBlockSlot('${escapeHTML(state.facultySelectedDateKey)}', '${escapeHTML(slot)}')"
+                  class="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 hover:text-amber-800 bg-white hover:bg-amber-50 border border-slate-200 transition-colors cursor-pointer"
+                >
+                  Block Slot
+                </button>
+              </div>
+            `;
+          })
+          .filter(Boolean)
+          .join('');
+
+        contentEl.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <h3 class="text-sm font-bold text-slate-800">
+                  Full Schedule for ${dayObj ? `${escapeHTML(dayObj.dayFull)}, ${escapeHTML(dayObj.fullDate)}` : escapeHTML(state.facultySelectedDateKey)}
+                </h3>
+                <span class="text-xs text-slate-500">(${slots.length} total slots)</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onclick="blockAllOpenSlotsForDay('${escapeHTML(state.facultySelectedDateKey)}')"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors cursor-pointer"
+                >
+                  Block All Open Slots
+                </button>
+                <button
+                  type="button"
+                  onclick="unblockAllSlotsForDay('${escapeHTML(state.facultySelectedDateKey)}')"
+                  class="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                >
+                  Unblock All
+                </button>
+              </div>
+            </div>
+            ${rowsHTML || `<div class="p-8 text-center rounded-2xl border border-slate-200 bg-slate-50 text-xs text-slate-500">No slots match the selected filters.</div>`}
+          </div>
+        `;
+        return;
+      }
+
+      // 13-Column Google Sheet Table View
+      const tableRecords = state.bookings.filter(b => {
+        if (state.facultySelectedDateKey !== 'ALL' && b.dateKey !== state.facultySelectedDateKey) return false;
+        return matchesFilters(b);
+      });
+
+      contentEl.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-bold text-slate-700">
+              13-Column Google Sheet Format Preview (${tableRecords.length} rows)
+            </span>
+            <button
+              type="button"
+              onclick="downloadBookingsCSV()"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors cursor-pointer"
+            >
+              Export CSV
+            </button>
+          </div>
+          <div class="overflow-x-auto sheet-scroll rounded-xl border border-slate-200">
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+              <thead class="bg-slate-900 text-white">
+                <tr>
+                  <th class="px-3 py-2.5 text-left font-bold whitespace-nowrap">Booking_ID</th>
+                  <th class="px-3 py-2.5 text-left font-bold whitespace-nowrap">Booking_Date</th>
+                  <th class="px-3 py-2.5 text-left font-bold whitespace-nowrap">Day_of_Week</th>
+                  <th class="px-3 py-2.5 text-left font-bold whitespace-nowrap">Time_Slot</th>
+                  <th class="px-3 py-2.5 text-left font-bold whitespace-nowrap">Semester</th>
+                  <th class="px-3 py-2.5 text-left font-bold whitespace-nowrap">Course_Code</th>
+                  <th class="px-3 py-2.5 text-left font-bold whitespace-nowrap">Course_Title</th>
+                  <th class="px-3 py-2.5 text-left font-bold whitespace-nowrap">Student_Name</th>
+                  <th class="px-3 py-2.5 text-left font-bold whitespace-nowrap">Student_ID</th>
+                  <th class="px-3 py-2.5 text-left font-bold whitespace-nowrap">Student_Email</th>
+                  <th class="px-3 py-2.5 text-left font-bold whitespace-nowrap">Meeting_Mode</th>
+                  <th class="px-3 py-2.5 text-left font-bold whitespace-nowrap">Topic_Notes</th>
+                  <th class="px-3 py-2.5 text-left font-bold whitespace-nowrap">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 bg-white">
+                ${
+                  tableRecords.length === 0
+                    ? `<tr><td colspan="13" class="px-4 py-8 text-center text-slate-500">No booking records match the selected filters.</td></tr>`
+                    : tableRecords
+                        .map(
+                          r => `
+                          <tr class="hover:bg-slate-50">
+                            <td class="px-3 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHTML(r.bookingId)}</td>
+                            <td class="px-3 py-2 whitespace-nowrap">${escapeHTML(r.dateKey)}</td>
+                            <td class="px-3 py-2 whitespace-nowrap">${escapeHTML(r.dayOfWeek)}</td>
+                            <td class="px-3 py-2 whitespace-nowrap">${escapeHTML(r.timeSlot)}</td>
+                            <td class="px-3 py-2 whitespace-nowrap">${escapeHTML(r.semester)}</td>
+                            <td class="px-3 py-2 font-bold whitespace-nowrap">${escapeHTML(r.courseCode)}</td>
+                            <td class="px-3 py-2 whitespace-nowrap">${escapeHTML(r.courseTitle)}</td>
+                            <td class="px-3 py-2 font-semibold whitespace-nowrap">${escapeHTML(r.studentName)}</td>
+                            <td class="px-3 py-2 font-mono whitespace-nowrap">${escapeHTML(r.studentId)}</td>
+                            <td class="px-3 py-2 whitespace-nowrap">${escapeHTML(r.studentEmail)}</td>
+                            <td class="px-3 py-2 whitespace-nowrap">${escapeHTML(r.meetingMode)}</td>
+                            <td class="px-3 py-2 max-w-xs truncate" title="${escapeHTML(r.topicNotes)}">${escapeHTML(r.topicNotes)}</td>
+                            <td class="px-3 py-2 font-bold whitespace-nowrap">${escapeHTML(r.status)}</td>
+                          </tr>
+                        `
+                        )
+                        .join('')
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function setFacultySelectedDate(dateKey) {
+      state.facultySelectedDateKey = dateKey;
+      renderFacultyPortalView();
+    }
+
+    function setFacultyCourseFilter(courseCode) {
+      state.facultyCourseFilter = courseCode;
+      renderFacultyPortalView();
+    }
+
+    function setFacultyStatusFilter(status) {
+      state.facultyStatusFilter = status;
+      renderFacultyPortalView();
+    }
+
+    function setFacultySearchQuery(q) {
+      state.facultySearchQuery = q;
+      renderFacultyPortalView();
+    }
+
+    function setFacultyDisplayMode(mode) {
+      state.facultyDisplayMode = mode;
+      const btnT = document.getElementById('btn-view-timeline');
+      const btnTable = document.getElementById('btn-view-table');
+      if (mode === 'timeline') {
+        btnT.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-700 shadow-xs cursor-pointer';
+        btnTable.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+      } else {
+        btnTable.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-700 shadow-xs cursor-pointer';
+        btnT.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+      }
+      renderFacultyPortalView();
+    }
+
+    function markBookingCompleted(bookingId) {
+      const booking = state.bookings.find(b => b.bookingId === bookingId);
+      if (!booking) return;
+      booking.status = 'Completed';
+      persistAppState();
+      pushBookingToGoogleSheet(booking);
+      renderAll();
+      showToast(`Marked ${bookingId} as Completed.`, 'success');
+    }
+
+    function promptCancelBooking(bookingId) {
+      const booking = state.bookings.find(b => b.bookingId === bookingId);
+      if (!booking) return;
+      document.getElementById('cancel-modal-desc').textContent =
+        `Cancel ${booking.bookingId} (${booking.studentName} • ${booking.courseCode} at ${booking.timeSlot}) and immediately re-open this slot?`;
+      const confirmBtn = document.getElementById('btn-confirm-cancel-booking');
+      confirmBtn.onclick = () => {
+        booking.status = 'Cancelled';
+        persistAppState();
+        pushBookingToGoogleSheet(booking);
+        closeModal('modal-cancel-booking');
+        renderAll();
+        showToast(`Cancelled ${bookingId} and freed the slot.`, 'success');
+      };
+      openModal('modal-cancel-booking');
+    }
+
+    function toggleBlockSlot(dateKey, timeSlot) {
+      const idx = state.blockedSlots.findIndex(
+        s => s.dateKey === dateKey && s.timeSlot === timeSlot
+      );
+      if (idx >= 0) {
+        state.blockedSlots.splice(idx, 1);
+        showToast(`Unblocked ${timeSlot}.`, 'success');
+      } else {
+        state.blockedSlots.push({
+          dateKey,
+          timeSlot,
+          reason: 'Blocked by Faculty'
+        });
+        showToast(`Blocked ${timeSlot}.`, 'success');
+      }
+      persistAppState();
+      renderAll();
+    }
+
+    function blockAllOpenSlotsForDay(dateKey) {
+      const slots = getTimeSlotsForDateKey(dateKey);
+      let newlyBlocked = 0;
+      slots.forEach(slot => {
+        if (!getActiveBookingForSlot(dateKey, slot) && !getBlockedEntryForSlot(dateKey, slot)) {
+          state.blockedSlots.push({
+            dateKey,
+            timeSlot: slot,
+            reason: 'Day Marked Off by Faculty'
+          });
+          newlyBlocked++;
+        }
+      });
+      persistAppState();
+      renderAll();
+      showToast(
+        newlyBlocked > 0
+          ? `Blocked ${newlyBlocked} open slots for ${dateKey}.`
+          : 'No open slots left to block on this day.',
+        'success'
+      );
+    }
+
+    function unblockAllSlotsForDay(dateKey) {
+      const beforeCount = state.blockedSlots.length;
+      state.blockedSlots = state.blockedSlots.filter(s => s.dateKey !== dateKey);
+      const removed = beforeCount - state.blockedSlots.length;
+      persistAppState();
+      renderAll();
+      showToast(
+        removed > 0
+          ? `Unblocked ${removed} slots for ${dateKey}.`
+          : 'No blocked slots found on this day.',
+        'success'
+      );
+    }
+
+    /**
+     * =========================================================================
+     * 8. TAB NAVIGATION & CONVENIENCE HELPERS
+     * =========================================================================
+     */
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      const views = {
+        student: document.getElementById('view-student'),
+        mybookings: document.getElementById('view-mybookings'),
+        faculty: document.getElementById('view-faculty')
+      };
+      const tabs = {
+        student: document.getElementById('tab-student'),
+        mybookings: document.getElementById('tab-mybookings'),
+        faculty: document.getElementById('tab-faculty')
+      };
+
+      Object.keys(views).forEach(key => {
+        if (!views[key] || !tabs[key]) return;
+        if (key === tabName) {
+          views[key].classList.remove('hidden');
+          tabs[key].className =
+            'inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-xs cursor-pointer';
+        } else {
+          views[key].classList.add('hidden');
+          tabs[key].className =
+            'inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+        }
+      });
+
+      if (tabName !== 'student') {
+        updateFloatingSlotBar(false);
+      }
+
+      renderAll();
+    }
+
+    function updateFloatingSlotBar(visible, text) {
+      const barEl = document.getElementById('floating-slot-bar');
+      const textEl = document.getElementById('floating-slot-bar-text');
+      if (!barEl) return;
+      if (visible && text) {
+        if (textEl) textEl.textContent = text;
+        barEl.classList.remove('hidden');
+      } else {
+        barEl.classList.add('hidden');
+      }
+    }
+
+    function bookNextAvailableSlot() {
+      const activeDays = getUpcomingActiveDays();
+      for (let i = 0; i < activeDays.length; i++) {
+        const day = activeDays[i];
+        const slots = getTimeSlotsForDateKey(day.dateKey);
+        const openSlot = slots.find(
+          s => !getActiveBookingForSlot(day.dateKey, s) && !getBlockedEntryForSlot(day.dateKey, s)
+        );
+        if (openSlot) {
+          state.selectedDateKey = day.dateKey;
+          state.selectedTimeSlot = openSlot;
+          renderStudentPortal();
+          scrollToStudentForm();
+          showToast(`Selected earliest open slot: ${day.dayShort}, ${day.shortDate} (${openSlot})`, 'success');
+          return;
+        }
+      }
+      showToast('All upcoming slots are currently booked or blocked.', 'error');
+    }
+
+    function scrollToStudentForm() {
+      const step3 = document.getElementById('step3-section');
+      if (step3) {
+        step3.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(() => {
+          const nameInput = document.getElementById('inp-student-name');
+          if (nameInput && !nameInput.value) nameInput.focus();
+        }, 350);
+      }
+    }
+
+    function insertTopicChip(topicLabel) {
+      const topicEl = document.getElementById('inp-discussion-topic');
+      if (!topicEl) return;
+      const current = topicEl.value.trim();
+      if (!current) {
+        topicEl.value = `${topicLabel}: `;
+      } else if (!current.includes(topicLabel)) {
+        topicEl.value = `${current} | ${topicLabel}: `;
+      }
+      topicEl.focus();
+    }
+
+    function refreshStudentAutofillBar() {
+      const bar = document.getElementById('student-autofill-bar');
+      const label = document.getElementById('student-autofill-label');
+      if (!bar || !label) return;
+      try {
+        const savedRaw = localStorage.getItem(STORAGE_KEYS.STUDENT_AUTOFILL);
+        if (!savedRaw) {
+          bar.classList.add('hidden');
+          return;
+        }
+        const saved = JSON.parse(savedRaw);
+        if (saved && saved.studentName && saved.studentId) {
+          label.innerHTML = `Saved profile: <strong>${escapeHTML(saved.studentName)}</strong> (${escapeHTML(saved.studentId)})`;
+          bar.classList.remove('hidden');
+        } else {
+          bar.classList.add('hidden');
+        }
+      } catch (e) {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function applySavedStudentDetails() {
+      try {
+        const savedRaw = localStorage.getItem(STORAGE_KEYS.STUDENT_AUTOFILL);
+        if (!savedRaw) return;
+        const saved = JSON.parse(savedRaw);
+        if (saved.studentName) document.getElementById('inp-student-name').value = saved.studentName;
+        if (saved.studentId) document.getElementById('inp-student-id').value = saved.studentId;
+        if (saved.studentEmail) document.getElementById('inp-student-email').value = saved.studentEmail;
+        document.getElementById('inp-discussion-topic').focus();
+        showToast('Auto-filled your saved student details.', 'success');
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    function clearSavedStudentDetails() {
+      localStorage.removeItem(STORAGE_KEYS.STUDENT_AUTOFILL);
+      refreshStudentAutofillBar();
+      showToast('Cleared saved student profile.', 'success');
+    }
+
+    function copyMeetLinkToClipboard() {
+      const link = state.profile.meetLink || '';
+      if (!link) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(
+          () => showToast('Google Meet link copied!', 'success'),
+          () => fallbackCopyText(link, 'Google Meet link copied!')
+        );
+      } else {
+        fallbackCopyText(link, 'Google Meet link copied!');
+      }
+    }
+
+    function fallbackCopyText(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || 'Copied to clipboard!', 'success');
+      } catch (e) {
+        showToast('Unable to copy automatically.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /**
+     * =========================================================================
+     * 9. GOOGLE SHEETS SYNC, CSV & .ICS EXPORT
+     * =========================================================================
+     */
+    function openSheetsModal() {
+      document.getElementById('inp-apps-script-url').value = state.sheetsWebAppUrl || '';
+      document.getElementById('apps-script-code-block').textContent = APPS_SCRIPT_TEMPLATE;
+
+      const badge = document.getElementById('modal-sheets-conn-badge');
+      const discBtn = document.getElementById('btn-disconnect-sheet');
+      if (state.sheetsWebAppUrl) {
+        badge.textContent = 'Connected';
+        badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        discBtn.classList.remove('hidden');
+      } else {
+        badge.textContent = 'Local Mode';
+        badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        discBtn.classList.add('hidden');
+      }
+      openModal('modal-sheets-setup');
+    }
+
+    function saveAndSyncGoogleSheet() {
+      const urlVal = document.getElementById('inp-apps-script-url').value.trim();
+      if (!urlVal || !urlVal.startsWith('https://script.google.com/')) {
+        showToast('Please enter a valid Google Apps Script Web App URL.', 'error');
+        return;
+      }
+      state.sheetsWebAppUrl = urlVal;
+      persistAppState();
+      pushAllBookingsToGoogleSheet();
+      renderFacultyPortalView();
+      closeModal('modal-sheets-setup');
+    }
+
+    function disconnectGoogleSheet() {
+      state.sheetsWebAppUrl = '';
+      persistAppState();
+      renderFacultyPortalView();
+      closeModal('modal-sheets-setup');
+      showToast('Disconnected Google Sheet Web App URL.', 'success');
+    }
+
+    function pushBookingToGoogleSheet(record) {
+      if (!state.sheetsWebAppUrl) return;
+      fetch(state.sheetsWebAppUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(record)
+      }).catch(err => console.warn('Google Sheet sync error:', err));
+    }
+
+    function pushAllBookingsToGoogleSheet() {
+      if (!state.sheetsWebAppUrl) return;
+      fetch(state.sheetsWebAppUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ records: state.bookings })
+      })
+        .then(() => showToast(`Synced ${state.bookings.length} records to Google Sheets!`, 'success'))
+        .catch(() => showToast('Sent sync request to Google Sheets.', 'success'));
+    }
+
+    function copyAppsScriptCode() {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(APPS_SCRIPT_TEMPLATE).then(
+          () => showToast('Google Apps Script code copied!', 'success'),
+          () => fallbackCopyText(APPS_SCRIPT_TEMPLATE, 'Google Apps Script code copied!')
+        );
+      } else {
+        fallbackCopyText(APPS_SCRIPT_TEMPLATE, 'Google Apps Script code copied!');
+      }
+    }
+
+    function downloadBookingsCSV() {
+      const headers = [
+        'Booking_ID', 'Booking_Date', 'Day_of_Week', 'Time_Slot',
+        'Semester', 'Course_Code', 'Course_Title', 'Student_Name',
+        'Student_ID', 'Student_Email', 'Meeting_Mode', 'Topic_Notes', 'Status'
+      ];
+      const csvEscape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [headers.join(',')];
+      state.bookings.forEach(r => {
+        lines.push([
+          r.bookingId, r.dateKey, r.dayOfWeek, r.timeSlot,
+          r.semester, r.courseCode, r.courseTitle, r.studentName,
+          r.studentId, r.studentEmail, r.meetingMode, r.topicNotes, r.status
+        ].map(csvEscape).join(','));
+      });
+      triggerFileDownload(lines.join('\r\n'), `Faculty_Consultations_${state.profile.semester.replace(/\s+/g, '_')}.csv`, 'text/csv;charset=utf-8;');
+      showToast('Exported 13-column CSV file.', 'success');
+    }
+
+    function downloadICSForBooking(bookingId) {
+      const b = state.bookings.find(item => item.bookingId === bookingId);
+      if (!b) return;
+      const dateClean = b.dateKey.replace(/-/g, '');
+      const locationStr = b.meetingMode === 'Online Meet' ? state.profile.meetLink : state.profile.office;
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Faculty Consultation Portal//EN',
+        'BEGIN:VEVENT',
+        `UID:${b.bookingId}@facultyportal`,
+        `DTSTAMP:${dateClean}T080000Z`,
+        `DTSTART;VALUE=DATE:${dateClean}`,
+        `SUMMARY:${b.courseCode} Consultation - ${state.profile.name}`,
+        `DESCRIPTION:Booking ID: ${b.bookingId}\\nTime: ${b.timeSlot}\\nStudent: ${b.studentName} (${b.studentId})\\nTopic: ${b.topicNotes}`,
+        `LOCATION:${locationStr}`,
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+      triggerFileDownload(ics, `${b.bookingId}_${b.courseCode.replace(/\s+/g, '_')}.ics`, 'text/calendar;charset=utf-8;');
+      showToast(`Downloaded calendar invite (${b.bookingId}.ics).`, 'success');
+    }
+
+    function triggerFileDownload(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    /**
+     * =========================================================================
+     * 10. 3-TAB OFFICE HOURS & CONSULTATION SETTINGS CUSTOMIZER
+     * =========================================================================
+     */
+    function openCustomizeModal(initialTab) {
+      document.getElementById('oh-slot-duration').value = String(state.officeHours.slotDuration);
+      document.getElementById('oh-buffer-minutes').value = String(state.officeHours.bufferMinutes);
+      document.getElementById('oh-advance-days').value = String(state.officeHours.advanceBookingDays);
+      renderWeeklyHoursEditor();
+
+      document.getElementById('edit-fac-name').value = state.profile.name;
+      document.getElementById('edit-fac-title').value = state.profile.title;
+      document.getElementById('edit-fac-semester').value = state.profile.semester;
+      document.getElementById('edit-fac-office').value = state.profile.office;
+      document.getElementById('edit-fac-meetlink').value = state.profile.meetLink;
+      renderCustomizeCoursesList();
+
+      document.getElementById('edit-auth-email').value = state.authCredentials.email;
+      document.getElementById('edit-auth-id').value = state.authCredentials.facultyId;
+      document.getElementById('edit-auth-current-pass').value = '';
+      document.getElementById('edit-auth-new-pass').value = '';
+      document.getElementById('edit-auth-confirm-pass').value = '';
+
+      switchSettingsTab(initialTab || 'hours');
+      openModal('modal-customize');
+    }
+
+    function switchSettingsTab(tabKey) {
+      ['hours', 'profile', 'account'].forEach(key => {
+        const btn = document.getElementById(`settings-tab-btn-${key}`);
+        const panel = document.getElementById(`settings-panel-${key}`);
+        if (!btn || !panel) return;
+        if (key === tabKey) {
+          btn.className = 'px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-indigo-600 text-indigo-700 whitespace-nowrap cursor-pointer';
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap cursor-pointer';
+          panel.classList.add('hidden');
+        }
+      });
+    }
+
+    function renderWeeklyHoursEditor() {
+      const container = document.getElementById('weekly-hours-editor-rows');
+      if (!container) return;
+
+      container.innerHTML = [0, 1, 2, 3, 4, 5, 6]
+        .map(dow => {
+          const cfg = state.officeHours.weekly[dow];
+          return `
+            <div class="rounded-xl border ${cfg.active ? 'border-slate-200 bg-white' : 'border-slate-200/70 bg-slate-50/80'} p-3.5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      id="oh-day-active-${dow}"
+                      ${cfg.active ? 'checked' : ''}
+                      onchange="toggleDayEditorVisibility(${dow}); updateLiveEditorSlotCounts();"
+                      class="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500"
+                    />
+                    <span class="text-sm font-bold ${cfg.active ? 'text-slate-900' : 'text-slate-400'}">${DAY_NAMES_FULL[dow]}</span>
+                  </label>
+                  <span id="oh-live-count-${dow}" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+                    0 slots
+                  </span>
+                </div>
+
+                <div id="oh-day-controls-${dow}" class="${cfg.active ? 'flex' : 'hidden'} flex-wrap items-center gap-2.5">
+                  <div class="flex items-center gap-1.5 text-xs">
+                    <span class="font-semibold text-slate-500">Session 1:</span>
+                    <input type="time" id="oh-start1-${dow}" value="${cfg.start1}" onchange="updateLiveEditorSlotCounts()" class="px-2 py-1 border border-slate-300 rounded-lg text-xs" />
+                    <span>to</span>
+                    <input type="time" id="oh-end1-${dow}" value="${cfg.end1}" onchange="updateLiveEditorSlotCounts()" class="px-2 py-1 border border-slate-300 rounded-lg text-xs" />
+                  </div>
+
+                  <select id="oh-mode-${dow}" class="px-2.5 py-1 text-xs font-medium bg-slate-50 border border-slate-300 rounded-lg">
+                    <option value="Hybrid" ${cfg.mode === 'Hybrid' ? 'selected' : ''}>Hybrid</option>
+                    <option value="In-Person Only" ${cfg.mode === 'In-Person Only' ? 'selected' : ''}>In-Person Only</option>
+                    <option value="Online Meet Only" ${cfg.mode === 'Online Meet Only' ? 'selected' : ''}>Online Meet Only</option>
+                  </select>
+
+                  <label class="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      id="oh-has2-${dow}"
+                      ${cfg.hasSecondBlock ? 'checked' : ''}
+                      onchange="toggleDaySecondBlockVisibility(${dow}); updateLiveEditorSlotCounts();"
+                      class="w-3.5 h-3.5 rounded text-indigo-600"
+                    />
+                    <span>+ Afternoon Block</span>
+                  </label>
+                </div>
+              </div>
+
+              <div id="oh-block2-row-${dow}" class="${cfg.active && cfg.hasSecondBlock ? 'flex' : 'hidden'} items-center gap-2 pl-6 text-xs">
+                <span class="font-semibold text-slate-500">Session 2:</span>
+                <input type="time" id="oh-start2-${dow}" value="${cfg.start2}" onchange="updateLiveEditorSlotCounts()" class="px-2 py-1 border border-slate-300 rounded-lg text-xs" />
+                <span>to</span>
+                <input type="time" id="oh-end2-${dow}" value="${cfg.end2}" onchange="updateLiveEditorSlotCounts()" class="px-2 py-1 border border-slate-300 rounded-lg text-xs" />
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      updateLiveEditorSlotCounts();
+    }
+
+    function updateLiveEditorSlotCounts() {
+      const durEl = document.getElementById('oh-slot-duration');
+      const bufEl = document.getElementById('oh-buffer-minutes');
+      if (!durEl || !bufEl) return;
+
+      const duration = parseInt(durEl.value, 10) || 20;
+      const buffer = parseInt(bufEl.value, 10) || 0;
+
+      for (let dow = 0; dow <= 6; dow++) {
+        const badge = document.getElementById(`oh-live-count-${dow}`);
+        const activeEl = document.getElementById(`oh-day-active-${dow}`);
+        if (!badge || !activeEl) continue;
+
+        if (!activeEl.checked) {
+          badge.textContent = 'Off';
+          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-400';
+          continue;
+        }
+
+        const s1 = document.getElementById(`oh-start1-${dow}`).value;
+        const e1 = document.getElementById(`oh-end1-${dow}`).value;
+        const has2 = document.getElementById(`oh-has2-${dow}`).checked;
+        const s2 = document.getElementById(`oh-start2-${dow}`).value;
+        const e2 = document.getElementById(`oh-end2-${dow}`).value;
+
+        const b1 = buildSlotsFromWindow(s1, e1, duration, buffer);
+        const b2 = has2 ? buildSlotsFromWindow(s2, e2, duration, buffer) : [];
+        const total = new Set([...b1, ...b2]).size;
+
+        badge.textContent = `${total} slot${total === 1 ? '' : 's'}`;
+        badge.className = total > 0
+          ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70'
+          : 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200';
+      }
+    }
+
+    function applySchedulePreset(presetKey) {
+      const setDay = (dow, active, s1, e1, has2, s2, e2, mode) => {
+        document.getElementById(`oh-day-active-${dow}`).checked = active;
+        document.getElementById(`oh-start1-${dow}`).value = s1;
+        document.getElementById(`oh-end1-${dow}`).value = e1;
+        document.getElementById(`oh-has2-${dow}`).checked = has2;
+        document.getElementById(`oh-start2-${dow}`).value = s2;
+        document.getElementById(`oh-end2-${dow}`).value = e2;
+        document.getElementById(`oh-mode-${dow}`).value = mode;
+        toggleDayEditorVisibility(dow);
+      };
+
+      if (presetKey === 'sun_thu_standard') {
+        for (let d = 0; d <= 4; d++) setDay(d, true, '10:00', '11:40', true, '14:00', '15:00', 'Hybrid');
+        setDay(5, false, '10:00', '12:00', false, '14:00', '16:00', 'Online Meet Only');
+        setDay(6, false, '10:00', '12:00', false, '14:00', '16:00', 'Online Meet Only');
+        showToast('Applied Sun–Thu Morning & Afternoon preset.', 'success');
+      } else if (presetKey === 'sun_tue_thu') {
+        [0, 2, 4].forEach(d => setDay(d, true, '09:30', '12:30', true, '14:00', '16:00', 'Hybrid'));
+        [1, 3, 5, 6].forEach(d => setDay(d, false, '10:00', '12:00', false, '14:00', '16:00', 'Hybrid'));
+        showToast('Applied Sun / Tue / Thu Focus preset.', 'success');
+      } else if (presetKey === 'mon_wed_hybrid') {
+        [1, 3].forEach(d => setDay(d, true, '10:00', '13:00', true, '14:30', '16:30', 'Hybrid'));
+        [0, 2, 4, 5, 6].forEach(d => setDay(d, false, '10:00', '12:00', false, '14:00', '16:00', 'Hybrid'));
+        showToast('Applied Mon & Wed Office Hours preset.', 'success');
+      } else if (presetKey === 'online_only_week') {
+        for (let d = 0; d <= 4; d++) setDay(d, true, '10:00', '12:00', true, '15:00', '17:00', 'Online Meet Only');
+        setDay(5, false, '10:00', '12:00', false, '14:00', '16:00', 'Online Meet Only');
+        setDay(6, false, '10:00', '12:00', false, '14:00', '16:00', 'Online Meet Only');
+        showToast('Applied Online-Only Week preset.', 'success');
+      }
+      updateLiveEditorSlotCounts();
+    }
+
+    function toggleDayEditorVisibility(dow) {
+      const active = document.getElementById(`oh-day-active-${dow}`).checked;
+      const controls = document.getElementById(`oh-day-controls-${dow}`);
+      const block2 = document.getElementById(`oh-block2-row-${dow}`);
+      const has2 = document.getElementById(`oh-has2-${dow}`).checked;
+
+      if (active) {
+        controls.classList.remove('hidden');
+        controls.classList.add('flex');
+        if (has2) {
+          block2.classList.remove('hidden');
+          block2.classList.add('flex');
+        }
+      } else {
+        controls.classList.add('hidden');
+        controls.classList.remove('flex');
+        block2.classList.add('hidden');
+        block2.classList.remove('flex');
+      }
+    }
+
+    function toggleDaySecondBlockVisibility(dow) {
+      const has2 = document.getElementById(`oh-has2-${dow}`).checked;
+      const block2 = document.getElementById(`oh-block2-row-${dow}`);
+      if (has2) {
+        block2.classList.remove('hidden');
+        block2.classList.add('flex');
+      } else {
+        block2.classList.add('hidden');
+        block2.classList.remove('flex');
+      }
+    }
+
+    function applySundayHoursToAllActive() {
+      const s1 = document.getElementById('oh-start1-0').value;
+      const e1 = document.getElementById('oh-end1-0').value;
+      const has2 = document.getElementById('oh-has2-0').checked;
+      const s2 = document.getElementById('oh-start2-0').value;
+      const e2 = document.getElementById('oh-end2-0').value;
+      const mode = document.getElementById('oh-mode-0').value;
+
+      for (let dow = 1; dow <= 6; dow++) {
+        if (document.getElementById(`oh-day-active-${dow}`).checked) {
+          document.getElementById(`oh-start1-${dow}`).value = s1;
+          document.getElementById(`oh-end1-${dow}`).value = e1;
+          document.getElementById(`oh-has2-${dow}`).checked = has2;
+          document.getElementById(`oh-start2-${dow}`).value = s2;
+          document.getElementById(`oh-end2-${dow}`).value = e2;
+          document.getElementById(`oh-mode-${dow}`).value = mode;
+          toggleDaySecondBlockVisibility(dow);
+        }
+      }
+      updateLiveEditorSlotCounts();
+      showToast("Copied Sunday's hours to all active days.", 'success');
+    }
+
+    function saveOfficeHoursSettings() {
+      const slotDuration = parseInt(document.getElementById('oh-slot-duration').value, 10) || 20;
+      const bufferMinutes = parseInt(document.getElementById('oh-buffer-minutes').value, 10) || 0;
+      const advanceBookingDays = parseInt(document.getElementById('oh-advance-days').value, 10) || 10;
+
+      const updatedWeekly = {};
+      for (let dow = 0; dow <= 6; dow++) {
+        updatedWeekly[dow] = {
+          active: document.getElementById(`oh-day-active-${dow}`).checked,
+          start1: document.getElementById(`oh-start1-${dow}`).value || '10:00',
+          end1: document.getElementById(`oh-end1-${dow}`).value || '11:40',
+          hasSecondBlock: document.getElementById(`oh-has2-${dow}`).checked,
+          start2: document.getElementById(`oh-start2-${dow}`).value || '14:00',
+          end2: document.getElementById(`oh-end2-${dow}`).value || '15:00',
+          mode: document.getElementById(`oh-mode-${dow}`).value || 'Hybrid'
+        };
+      }
+
+      state.officeHours = {
+        slotDuration,
+        bufferMinutes,
+        advanceBookingDays,
+        weekly: updatedWeekly
+      };
+      state.selectedTimeSlot = null;
+      state.facultySelectedDateKey = null;
+
+      persistAppState();
+      closeModal('modal-customize');
+      renderAll();
+      showToast('Office hours saved & consultation slots regenerated!', 'success');
+    }
+
+    function saveFacultyProfile(event) {
+      event.preventDefault();
+      state.profile.name = document.getElementById('edit-fac-name').value.trim();
+      state.profile.title = document.getElementById('edit-fac-title').value.trim();
+      state.profile.semester = document.getElementById('edit-fac-semester').value.trim();
+      state.profile.office = document.getElementById('edit-fac-office').value.trim();
+      state.profile.meetLink = document.getElementById('edit-fac-meetlink').value.trim();
+      persistAppState();
+      renderAll();
+      showToast('Faculty profile updated!', 'success');
+    }
+
+    function renderCustomizeCoursesList() {
+      const container = document.getElementById('customize-courses-list');
+      if (!container) return;
+      container.innerHTML = state.courses
+        .map(
+          c => `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-white">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="px-2 py-0.5 rounded text-xs font-bold border ${c.badgeBg} shrink-0">${escapeHTML(c.code)}</span>
+              <div class="truncate">
+                <span class="text-xs font-bold text-slate-900">${escapeHTML(c.title)}</span>
+                <span class="block text-[11px] text-slate-500 truncate">${escapeHTML(c.meta || '')}</span>
+              </div>
+            </div>
+            ${
+              state.courses.length > 1
+                ? `<button type="button" onclick="removeSemesterCourse('${escapeHTML(c.code)}')" class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50 cursor-pointer shrink-0">Remove</button>`
+                : ''
+            }
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function addNewSemesterCourse(event) {
+      event.preventDefault();
+      const code = document.getElementById('new-course-code').value.trim().toUpperCase();
+      const title = document.getElementById('new-course-title').value.trim();
+      const color = document.getElementById('new-course-color').value;
+      const meta = document.getElementById('new-course-meta').value.trim();
+
+      if (!code || !title) return;
+      if (state.courses.some(c => c.code === code)) {
+        showToast(`${code} is already in your semester courses.`, 'error');
+        return;
+      }
+
+      state.courses.push({
+        code,
+        title,
+        meta,
+        color,
+        badgeBg: COURSE_COLOR_MAP[color] || COURSE_COLOR_MAP.indigo
+      });
+      persistAppState();
+      document.getElementById('new-course-code').value = '';
+      document.getElementById('new-course-title').value = '';
+      document.getElementById('new-course-meta').value = '';
+      renderCustomizeCoursesList();
+      renderAll();
+      showToast(`Added ${code} to semester courses.`, 'success');
+    }
+
+    function removeSemesterCourse(code) {
+      if (state.courses.length <= 1) return;
+      state.courses = state.courses.filter(c => c.code !== code);
+      persistAppState();
+      renderCustomizeCoursesList();
+      renderAll();
+      showToast(`Removed ${code}.`, 'success');
+    }
+
+    function saveFacultyAccountSettings(event) {
+      event.preventDefault();
+      const email = document.getElementById('edit-auth-email').value.trim();
+      const facId = document.getElementById('edit-auth-id').value.trim();
+      const currPass = document.getElementById('edit-auth-current-pass').value;
+      const newPass = document.getElementById('edit-auth-new-pass').value;
+      const confirmPass = document.getElementById('edit-auth-confirm-pass').value;
+
+      if (currPass !== state.authCredentials.password) {
+        showToast('Current password is incorrect.', 'error');
+        return;
+      }
+      if (newPass) {
+        if (newPass.length < 6) {
+          showToast('New password must be at least 6 characters.', 'error');
+          return;
+        }
+        if (newPass !== confirmPass) {
+          showToast('New password and confirmation do not match.', 'error');
+          return;
+        }
+        state.authCredentials.password = newPass;
+      }
+
+      state.authCredentials.email = email;
+      state.authCredentials.facultyId = facId;
+      persistAppState();
+      document.getElementById('edit-auth-current-pass').value = '';
+      document.getElementById('edit-auth-new-pass').value = '';
+      document.getElementById('edit-auth-confirm-pass').value = '';
+      showToast('Faculty login credentials updated!', 'success');
+    }
+
+    /**
+     * =========================================================================
+     * 11. MODAL & TOAST UTILITIES & APP INITIALIZATION
+     * =========================================================================
+     */
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function openResetModal() {
+      openModal('modal-reset-demo');
+    }
+
+    function confirmResetDemoData() {
+      state.profile = JSON.parse(JSON.stringify(DEFAULT_FACULTY_PROFILE));
+      state.officeHours = JSON.parse(JSON.stringify(DEFAULT_OFFICE_HOURS));
+      state.courses = JSON.parse(JSON.stringify(DEFAULT_SEMESTER_COURSES));
+      seedInitialDemoData();
+      state.selectedTimeSlot = null;
+      state.facultySelectedDateKey = null;
+      persistAppState();
+      closeModal('modal-reset-demo');
+      renderAll();
+      showToast('Demo data restored to Fall 2026 defaults.', 'success');
+    }
+
+    function showToast(message, type) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const isError = type === 'error';
+      toast.className = `pointer-events-auto rounded-xl px-4 py-3 text-xs font-semibold shadow-lg border animate-toast flex items-center justify-between gap-3 ${
+        isError
+          ? 'bg-rose-600 text-white border-rose-500'
+          : 'bg-slate-900 text-white border-slate-700'
+      }`;
+      toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3200);
+    }
+
+    function initApp() {
+      loadAppState();
+      renderAll();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
